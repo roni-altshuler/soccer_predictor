@@ -1042,10 +1042,10 @@
   },
   {
    "competition_id": "eng.1",
-   "coverage": 0.5707,
-   "covered": 4668,
+   "coverage": 0.5708,
+   "covered": 4671,
    "gender": "M",
-   "matches": 8180,
+   "matches": 8183,
    "name": "Premier League",
    "seasons": [
     {
@@ -1257,17 +1257,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 110,
-     "matches": 110,
+     "covered": 113,
+     "matches": 113,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 7,
-     "with_events": 103
+     "with_events": 106
     }
    ],
    "uncovered": 3512,
    "verified_empty": 302,
-   "with_events": 4366
+   "with_events": 4369
   },
   {
    "competition_id": "eng.1.w",
@@ -1414,10 +1414,10 @@
   },
   {
    "competition_id": "esp.1",
-   "coverage": 0.4904,
-   "covered": 4100,
+   "coverage": 0.4905,
+   "covered": 4102,
    "gender": "M",
-   "matches": 8361,
+   "matches": 8363,
    "name": "La Liga",
    "seasons": [
     {
@@ -1629,17 +1629,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 129,
-     "matches": 129,
+     "covered": 131,
+     "matches": 131,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 12,
-     "with_events": 117
+     "with_events": 119
     }
    ],
    "uncovered": 4261,
    "verified_empty": 285,
-   "with_events": 3815
+   "with_events": 3817
   },
   {
    "competition_id": "esp.2",
@@ -2028,10 +2028,10 @@
   },
   {
    "competition_id": "fra.1",
-   "coverage": 0.5272,
-   "covered": 4089,
+   "coverage": 0.5273,
+   "covered": 4090,
    "gender": "M",
-   "matches": 7756,
+   "matches": 7757,
    "name": "Ligue 1",
    "seasons": [
     {
@@ -2225,17 +2225,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 99,
-     "matches": 99,
+     "covered": 100,
+     "matches": 100,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 6,
-     "with_events": 93
+     "with_events": 94
     }
    ],
    "uncovered": 3667,
    "verified_empty": 296,
-   "with_events": 3793
+   "with_events": 3794
   },
   {
    "competition_id": "fra.2",
@@ -2297,10 +2297,10 @@
   },
   {
    "competition_id": "ger.1",
-   "coverage": 0.3476,
-   "covered": 2287,
+   "coverage": 0.3481,
+   "covered": 2292,
    "gender": "M",
-   "matches": 6580,
+   "matches": 6585,
    "name": "Bundesliga",
    "seasons": [
     {
@@ -2512,17 +2512,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 90,
-     "matches": 90,
+     "covered": 95,
+     "matches": 95,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 7,
-     "with_events": 83
+     "with_events": 88
     }
    ],
    "uncovered": 4293,
    "verified_empty": 121,
-   "with_events": 2166
+   "with_events": 2171
   },
   {
    "competition_id": "ger.2",
@@ -2584,10 +2584,10 @@
   },
   {
    "competition_id": "ita.1",
-   "coverage": 0.5971,
-   "covered": 4994,
+   "coverage": 0.5972,
+   "covered": 4996,
    "gender": "M",
-   "matches": 8364,
+   "matches": 8366,
    "name": "Serie A",
    "seasons": [
     {
@@ -2790,17 +2790,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 120,
-     "matches": 120,
+     "covered": 122,
+     "matches": 122,
      "season": 2026,
      "uncovered": 0,
-     "verified_empty": 1,
-     "with_events": 119
+     "verified_empty": 2,
+     "with_events": 120
     }
    ],
    "uncovered": 3370,
-   "verified_empty": 353,
-   "with_events": 4641
+   "verified_empty": 354,
+   "with_events": 4642
   },
   {
    "competition_id": "ita.2",
@@ -3964,10 +3964,10 @@
   },
   {
    "competition_id": "usa.1",
-   "coverage": 0.9065,
-   "covered": 1600,
+   "coverage": 0.9066,
+   "covered": 1602,
    "gender": "M",
-   "matches": 1765,
+   "matches": 1767,
    "name": "Major League Soccer",
    "seasons": [
     {
@@ -4152,17 +4152,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 521,
-     "matches": 521,
+     "covered": 523,
+     "matches": 523,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 22,
-     "with_events": 499
+     "with_events": 501
     }
    ],
    "uncovered": 165,
    "verified_empty": 78,
-   "with_events": 1522
+   "with_events": 1524
   },
   {
    "competition_id": "usa.1.w",
@@ -4286,14 +4286,14 @@
    "with_events": 792
   }
  ],
- "generated_at": "2026-11-27T18:23:38+00:00",
+ "generated_at": "2026-11-28T17:07:14+00:00",
  "schema": 1,
  "totals": {
-  "coverage": 0.4433,
-  "covered": 36780,
-  "matches": 82978,
+  "coverage": 0.4434,
+  "covered": 36795,
+  "matches": 82993,
   "uncovered": 46198,
-  "verified_empty": 2326,
-  "with_events": 34454
+  "verified_empty": 2327,
+  "with_events": 34468
  }
 }
