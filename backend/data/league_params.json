@@ -1,6 +1,6 @@
 {
   "version": "5.0.1",
-  "updated_at": "2026-11-29T21:35:51.406869+00:00",
+  "updated_at": "2026-11-30T03:08:41.441893+00:00",
   "description": "Single source of truth for per-league model parameters. Read by both Python backend and TypeScript frontend.",
   "leagues": {
     "eng.1": {
@@ -18,10 +18,10 @@
     "esp.1": {
       "display_name": "La Liga",
       "country": "Spain",
-      "avg_goals": 1.322,
-      "home_adv": 0.353,
+      "avg_goals": 1.323,
+      "home_adv": 0.3516,
       "rho": -0.12,
-      "draw_rate": 0.2535,
+      "draw_rate": 0.2533,
       "league_coefficient": 1.1,
       "total_matchdays": 38,
       "relegation_spots": 3,
@@ -42,10 +42,10 @@
     "ita.1": {
       "display_name": "Serie A",
       "country": "Italy",
-      "avg_goals": 1.2917,
-      "home_adv": 0.1961,
+      "avg_goals": 1.2919,
+      "home_adv": 0.1978,
       "rho": -0.14,
-      "draw_rate": 0.2684,
+      "draw_rate": 0.2682,
       "league_coefficient": 1.05,
       "total_matchdays": 38,
       "relegation_spots": 3,
@@ -54,10 +54,10 @@
     "fra.1": {
       "display_name": "Ligue 1",
       "country": "France",
-      "avg_goals": 1.4192,
-      "home_adv": 0.2377,
+      "avg_goals": 1.4196,
+      "home_adv": 0.2361,
       "rho": -0.12,
-      "draw_rate": 0.237,
+      "draw_rate": 0.2368,
       "league_coefficient": 1.0,
       "total_matchdays": 34,
       "relegation_spots": 3,
