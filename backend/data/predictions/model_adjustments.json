@@ -1,29 +1,29 @@
 {
-  "generated_at": "2026-11-30T18:58:37.926467",
-  "total_predictions_analyzed": 2173,
-  "overall_accuracy": 0.4579,
+  "generated_at": "2026-12-01T04:31:12.336096",
+  "total_predictions_analyzed": 2176,
+  "overall_accuracy": 0.4582,
   "by_league": {
     "La Liga": {
-      "predictions": 302,
-      "accuracy": 0.5,
-      "brier_score": 0.6008,
-      "scoreline_rate": 0.1225,
-      "actual_draw_rate": 0.2483,
+      "predictions": 303,
+      "accuracy": 0.4983,
+      "brier_score": 0.6013,
+      "scoreline_rate": 0.1221,
+      "actual_draw_rate": 0.2508,
       "predicted_draw_rate": 0.2814,
-      "draw_rate_adjustment": -0.00991,
-      "actual_home_win_rate": 0.4603,
-      "predicted_home_win_rate": 0.4167,
-      "home_adv_adjustment": 0.00872,
-      "avg_goals_diff": 0.093,
-      "goals_scale_adjustment": 0.00467,
+      "draw_rate_adjustment": -0.00918,
+      "actual_home_win_rate": 0.4587,
+      "predicted_home_win_rate": 0.4166,
+      "home_adv_adjustment": 0.00844,
+      "avg_goals_diff": 0.086,
+      "goals_scale_adjustment": 0.00432,
       "confidence_calibration": {
         "high": {
           "count": 79,
           "accuracy": 0.6456
         },
         "medium": {
-          "count": 203,
-          "accuracy": 0.4581
+          "count": 204,
+          "accuracy": 0.4559
         },
         "low": {
           "count": 20,
@@ -172,22 +172,22 @@
       }
     },
     "Serie A": {
-      "predictions": 313,
-      "accuracy": 0.5144,
-      "brier_score": 0.6158,
-      "scoreline_rate": 0.0895,
-      "actual_draw_rate": 0.2045,
-      "predicted_draw_rate": 0.3108,
-      "draw_rate_adjustment": -0.03191,
-      "actual_home_win_rate": 0.4409,
-      "predicted_home_win_rate": 0.394,
-      "home_adv_adjustment": 0.00939,
-      "avg_goals_diff": 0.17,
-      "goals_scale_adjustment": 0.00851,
+      "predictions": 315,
+      "accuracy": 0.5175,
+      "brier_score": 0.6134,
+      "scoreline_rate": 0.0889,
+      "actual_draw_rate": 0.2032,
+      "predicted_draw_rate": 0.3103,
+      "draw_rate_adjustment": -0.03215,
+      "actual_home_win_rate": 0.4381,
+      "predicted_home_win_rate": 0.3925,
+      "home_adv_adjustment": 0.00912,
+      "avg_goals_diff": 0.164,
+      "goals_scale_adjustment": 0.0082,
       "confidence_calibration": {
         "high": {
-          "count": 88,
-          "accuracy": 0.6932
+          "count": 90,
+          "accuracy": 0.7
         },
         "medium": {
           "count": 223,
