@@ -1043,9 +1043,9 @@
   {
    "competition_id": "eng.1",
    "coverage": 0.5712,
-   "covered": 4678,
+   "covered": 4679,
    "gender": "M",
-   "matches": 8190,
+   "matches": 8191,
    "name": "Premier League",
    "seasons": [
     {
@@ -1257,17 +1257,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 120,
-     "matches": 120,
+     "covered": 121,
+     "matches": 121,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 7,
-     "with_events": 113
+     "with_events": 114
     }
    ],
    "uncovered": 3512,
    "verified_empty": 302,
-   "with_events": 4376
+   "with_events": 4377
   },
   {
    "competition_id": "eng.1.w",
@@ -1414,10 +1414,10 @@
   },
   {
    "competition_id": "esp.1",
-   "coverage": 0.4909,
-   "covered": 4109,
+   "coverage": 0.491,
+   "covered": 4110,
    "gender": "M",
-   "matches": 8370,
+   "matches": 8371,
    "name": "La Liga",
    "seasons": [
     {
@@ -1629,16 +1629,16 @@
     },
     {
      "coverage": 1.0,
-     "covered": 138,
-     "matches": 138,
+     "covered": 139,
+     "matches": 139,
      "season": 2026,
      "uncovered": 0,
-     "verified_empty": 12,
+     "verified_empty": 13,
      "with_events": 126
     }
    ],
    "uncovered": 4261,
-   "verified_empty": 285,
+   "verified_empty": 286,
    "with_events": 3824
   },
   {
@@ -2584,10 +2584,10 @@
   },
   {
    "competition_id": "ita.1",
-   "coverage": 0.5975,
-   "covered": 5003,
+   "coverage": 0.5976,
+   "covered": 5004,
    "gender": "M",
-   "matches": 8373,
+   "matches": 8374,
    "name": "Serie A",
    "seasons": [
     {
@@ -2790,17 +2790,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 129,
-     "matches": 129,
+     "covered": 130,
+     "matches": 130,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 3,
-     "with_events": 126
+     "with_events": 127
     }
    ],
    "uncovered": 3370,
    "verified_empty": 355,
-   "with_events": 4648
+   "with_events": 4649
   },
   {
    "competition_id": "ita.2",
@@ -4286,14 +4286,14 @@
    "with_events": 792
   }
  ],
- "generated_at": "2026-11-30T21:37:53+00:00",
+ "generated_at": "2026-12-02T06:03:03+00:00",
  "schema": 1,
  "totals": {
   "coverage": 0.4436,
-  "covered": 36834,
-  "matches": 83032,
+  "covered": 36837,
+  "matches": 83035,
   "uncovered": 46198,
-  "verified_empty": 2328,
-  "with_events": 34506
+  "verified_empty": 2329,
+  "with_events": 34508
  }
 }
