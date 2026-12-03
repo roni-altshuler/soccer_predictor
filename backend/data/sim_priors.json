@@ -1302,250 +1302,250 @@
     },
     "usa.1": {
       "espn_league_slug": "usa.1",
-      "fitted_matches": 1180,
-      "home_adv": 0.248032,
-      "last_match_date": "2026-11-29T04:00:00+00:00",
-      "rho": -0.007238,
+      "fitted_matches": 1183,
+      "home_adv": 0.251632,
+      "last_match_date": "2026-12-03T03:00:00+00:00",
+      "rho": -0.003727,
       "teams": {
         "Atlanta United FC": {
-          "attack": -0.175125,
-          "defence": -0.369657,
+          "attack": -0.176448,
+          "defence": -0.368462,
           "espn_team_id": "18418",
           "match": "normalized",
           "params_name": "Atlanta United",
-          "prior_ppg": 1.0612
+          "prior_ppg": 1.0618
         },
         "Austin FC": {
-          "attack": -0.19884,
-          "defence": -0.371813,
+          "attack": -0.199638,
+          "defence": -0.371586,
           "espn_team_id": "20906",
           "match": "exact",
           "params_name": "Austin FC",
-          "prior_ppg": 1.0389
+          "prior_ppg": 1.0391
         },
         "CF Montréal": {
-          "attack": -0.332739,
-          "defence": -0.425891,
+          "attack": -0.33399,
+          "defence": -0.425154,
           "espn_team_id": "9720",
           "match": "exact",
           "params_name": "CF Montréal",
-          "prior_ppg": 0.8827
+          "prior_ppg": 0.883
         },
         "Charlotte FC": {
-          "attack": 0.197728,
-          "defence": -0.154035,
+          "attack": 0.196259,
+          "defence": -0.153045,
           "espn_team_id": "21300",
           "match": "exact",
           "params_name": "Charlotte FC",
-          "prior_ppg": 1.6358
+          "prior_ppg": 1.6356
         },
         "Chicago Fire FC": {
-          "attack": 0.259247,
-          "defence": -0.314876,
+          "attack": 0.257741,
+          "defence": -0.314126,
           "espn_team_id": "182",
           "match": "exact",
           "params_name": "Chicago Fire FC",
-          "prior_ppg": 1.5515
+          "prior_ppg": 1.551
         },
         "Colorado Rapids": {
-          "attack": -0.126123,
-          "defence": -0.262708,
+          "attack": -0.126763,
+          "defence": -0.262385,
           "espn_team_id": "184",
           "match": "exact",
           "params_name": "Colorado Rapids",
-          "prior_ppg": 1.2055
+          "prior_ppg": 1.2059
         },
         "Columbus Crew": {
-          "attack": 0.155703,
-          "defence": -0.120785,
+          "attack": 0.15444,
+          "defence": -0.119663,
           "espn_team_id": "183",
           "match": "exact",
           "params_name": "Columbus Crew",
-          "prior_ppg": 1.62
+          "prior_ppg": 1.6202
         },
         "D.C. United": {
-          "attack": -0.342539,
-          "defence": -0.396737,
+          "attack": -0.343923,
+          "defence": -0.395779,
           "espn_team_id": "193",
           "match": "exact",
           "params_name": "D.C. United",
-          "prior_ppg": 0.9018
+          "prior_ppg": 0.9022
         },
         "FC Cincinnati": {
-          "attack": 0.193712,
-          "defence": -0.333092,
+          "attack": 0.192243,
+          "defence": -0.332294,
           "espn_team_id": "18267",
           "match": "exact",
           "params_name": "FC Cincinnati",
-          "prior_ppg": 1.4602
+          "prior_ppg": 1.4599
         },
         "FC Dallas": {
-          "attack": 0.152679,
-          "defence": -0.239299,
+          "attack": 0.152057,
+          "defence": -0.23845,
           "espn_team_id": "185",
           "match": "exact",
           "params_name": "FC Dallas",
-          "prior_ppg": 1.5072
+          "prior_ppg": 1.5079
         },
         "Houston Dynamo FC": {
-          "attack": -0.152688,
-          "defence": -0.145898,
+          "attack": -0.156215,
+          "defence": -0.164857,
           "espn_team_id": "6077",
           "match": "exact",
           "params_name": "Houston Dynamo FC",
-          "prior_ppg": 1.2875
+          "prior_ppg": 1.268
         },
         "Inter Miami CF": {
-          "attack": 0.479238,
-          "defence": -0.311616,
+          "attack": 0.477663,
+          "defence": -0.310564,
           "espn_team_id": "20232",
           "match": "normalized",
           "params_name": "Inter Miami",
-          "prior_ppg": 1.8135
+          "prior_ppg": 1.813
         },
         "LA Galaxy": {
-          "attack": -0.002643,
-          "defence": -0.407057,
+          "attack": -0.003033,
+          "defence": -0.406479,
           "espn_team_id": "187",
           "match": "exact",
           "params_name": "LA Galaxy",
-          "prior_ppg": 1.1824
+          "prior_ppg": 1.1832
         },
         "LAFC": {
-          "attack": 0.141348,
-          "defence": -0.030583,
+          "attack": 0.122072,
+          "defence": -0.020623,
           "espn_team_id": "18966",
           "match": "exact",
           "params_name": "LAFC",
-          "prior_ppg": 1.6831
+          "prior_ppg": 1.6715
         },
         "Minnesota United FC": {
-          "attack": 0.112703,
-          "defence": -0.281026,
+          "attack": 0.11182,
+          "defence": -0.280159,
           "espn_team_id": "17362",
           "match": "exact",
           "params_name": "Minnesota United FC",
-          "prior_ppg": 1.4242
+          "prior_ppg": 1.4247
         },
         "Nashville SC": {
-          "attack": 0.176992,
-          "defence": 0.227623,
+          "attack": 0.175871,
+          "defence": 0.228777,
           "espn_team_id": "18986",
           "match": "exact",
           "params_name": "Nashville SC",
-          "prior_ppg": 1.9206
+          "prior_ppg": 1.9208
         },
         "New England Revolution": {
-          "attack": 0.004092,
-          "defence": -0.123996,
+          "attack": 0.011634,
+          "defence": -0.117641,
           "espn_team_id": "189",
           "match": "exact",
           "params_name": "New England Revolution",
-          "prior_ppg": 1.4586
+          "prior_ppg": 1.4725
         },
         "New York City FC": {
-          "attack": -0.033872,
-          "defence": -0.034232,
+          "attack": -0.034637,
+          "defence": -0.034004,
           "espn_team_id": "17606",
           "match": "exact",
           "params_name": "New York City FC",
-          "prior_ppg": 1.499
+          "prior_ppg": 1.4991
         },
         "Orlando City SC": {
-          "attack": 0.23868,
-          "defence": -0.495029,
+          "attack": 0.237168,
+          "defence": -0.494094,
           "espn_team_id": "12011",
           "match": "exact",
           "params_name": "Orlando City SC",
-          "prior_ppg": 1.3416
+          "prior_ppg": 1.3414
         },
         "Philadelphia Union": {
-          "attack": 0.206419,
-          "defence": -0.067814,
+          "attack": 0.201147,
+          "defence": -0.076279,
           "espn_team_id": "10739",
           "match": "exact",
           "params_name": "Philadelphia Union",
-          "prior_ppg": 1.7216
+          "prior_ppg": 1.7091
         },
         "Portland Timbers": {
-          "attack": 0.054092,
-          "defence": -0.348989,
+          "attack": 0.05353,
+          "defence": -0.348088,
           "espn_team_id": "9723",
           "match": "exact",
           "params_name": "Portland Timbers",
-          "prior_ppg": 1.2966
+          "prior_ppg": 1.2975
         },
         "Real Salt Lake": {
-          "attack": -0.102726,
-          "defence": -0.214969,
+          "attack": -0.102774,
+          "defence": -0.214353,
           "espn_team_id": "4771",
           "match": "exact",
           "params_name": "Real Salt Lake",
-          "prior_ppg": 1.2715
+          "prior_ppg": 1.2727
         },
         "Red Bull New York": {
-          "attack": -0.044938,
-          "defence": -0.282564,
+          "attack": -0.045678,
+          "defence": -0.282023,
           "espn_team_id": "190",
           "match": "exact",
           "params_name": "Red Bull New York",
-          "prior_ppg": 1.2632
+          "prior_ppg": 1.2636
         },
         "San Diego FC": {
-          "attack": 0.145074,
-          "defence": -0.304899,
+          "attack": 0.144406,
+          "defence": -0.304558,
           "espn_team_id": "22529",
           "match": "exact",
           "params_name": "San Diego FC",
-          "prior_ppg": 1.4354
+          "prior_ppg": 1.4355
         },
         "San Jose Earthquakes": {
-          "attack": 0.119878,
-          "defence": -0.352795,
+          "attack": 0.135967,
+          "defence": -0.350438,
           "espn_team_id": "191",
           "match": "exact",
           "params_name": "San Jose Earthquakes",
-          "prior_ppg": 1.3609
+          "prior_ppg": 1.3809
         },
         "Seattle Sounders FC": {
-          "attack": -0.029672,
-          "defence": -0.155026,
+          "attack": -0.030524,
+          "defence": -0.154411,
           "espn_team_id": "9726",
           "match": "normalized",
           "params_name": "Seattle Sounders",
-          "prior_ppg": 1.3969
+          "prior_ppg": 1.3972
         },
         "Sporting Kansas City": {
-          "attack": -0.148041,
-          "defence": -0.624762,
+          "attack": -0.148879,
+          "defence": -0.624417,
           "espn_team_id": "186",
           "match": "exact",
           "params_name": "Sporting Kansas City",
-          "prior_ppg": 0.8367
+          "prior_ppg": 0.837
         },
         "St. Louis CITY SC": {
-          "attack": 0.111453,
-          "defence": -0.304105,
+          "attack": 0.103296,
+          "defence": -0.281581,
           "espn_team_id": "21812",
           "match": "exact",
           "params_name": "St. Louis CITY SC",
-          "prior_ppg": 1.4003
+          "prior_ppg": 1.4143
         },
         "Toronto FC": {
-          "attack": -0.053033,
-          "defence": -0.333405,
+          "attack": -0.054146,
+          "defence": -0.332348,
           "espn_team_id": "7318",
           "match": "exact",
           "params_name": "Toronto FC",
-          "prior_ppg": 1.2066
+          "prior_ppg": 1.2072
         },
         "Vancouver Whitecaps": {
-          "attack": 0.303174,
-          "defence": 0.114061,
+          "attack": 0.302625,
+          "defence": 0.114696,
           "espn_team_id": "9727",
           "match": "exact",
           "params_name": "Vancouver Whitecaps",
-          "prior_ppg": 1.9728
+          "prior_ppg": 1.9732
         }
       },
       "unmatched_frontend_teams": [],
@@ -1697,7 +1697,7 @@
       ]
     }
   },
-  "generated_at": "2026-12-02T06:03:15+00:00",
-  "params_generated_at": "2026-12-02T06:03:05+00:00",
+  "generated_at": "2026-12-03T10:33:24+00:00",
+  "params_generated_at": "2026-12-03T10:33:20+00:00",
   "schema": 1
 }
