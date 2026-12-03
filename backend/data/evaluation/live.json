@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-02T04:53:23.727007+00:00",
+  "generated_at": "2026-12-03T09:21:02.576589+00:00",
   "snapshot_store": {
-    "rows": 236743,
+    "rows": 237885,
     "fixtures": 5041,
     "versions": 4,
     "first_generated": "2026-08-11T12:24:24.501318+00:00",
-    "last_generated": "2026-12-02T04:53:21.902364+00:00",
+    "last_generated": "2026-12-03T09:21:00.835384+00:00",
     "by_version": {
-      "2026.08.1+4277ba19": 149508,
+      "2026.08.1+4277ba19": 150650,
       "2026.08.1+4e57ca7c": 57600,
       "2026.08.1+c919f68a": 20251,
       "2026.08.1+27734fb2": 9384
@@ -15,8 +15,8 @@
   },
   "join": {
     "snapshots": 5041,
-    "scored": 1244,
-    "awaiting_result": 3651,
+    "scored": 1252,
+    "awaiting_result": 3643,
     "unresolved_clubs": {
       "esp.2:Celta de Vigo B": 42,
       "ita.2:Vicenza Virtus": 38,
@@ -27,11 +27,11 @@
   },
   "live": {
     "basis": "live_published",
-    "n": 1244,
-    "brier": 0.60671,
-    "log_loss": 1.01399,
-    "accuracy": 0.49437,
-    "ece": 0.02035,
+    "n": 1252,
+    "brier": 0.60595,
+    "log_loss": 1.01298,
+    "accuracy": 0.49521,
+    "ece": 0.01955,
     "reliability": [
       {
         "bin_low": 0.0,
@@ -43,44 +43,44 @@
       {
         "bin_low": 0.1,
         "bin_high": 0.2,
-        "n": 451,
-        "stated": 0.1586,
-        "observed": 0.1685
+        "n": 455,
+        "stated": 0.1587,
+        "observed": 0.167
       },
       {
         "bin_low": 0.2,
         "bin_high": 0.3,
-        "n": 1581,
+        "n": 1591,
         "stated": 0.2573,
-        "observed": 0.2732
+        "observed": 0.2734
       },
       {
         "bin_low": 0.3,
         "bin_high": 0.4,
-        "n": 526,
+        "n": 529,
         "stated": 0.3461,
-        "observed": 0.3555
+        "observed": 0.3535
       },
       {
         "bin_low": 0.4,
         "bin_high": 0.5,
-        "n": 470,
+        "n": 473,
         "stated": 0.4485,
-        "observed": 0.4021
+        "observed": 0.4017
       },
       {
         "bin_low": 0.5,
         "bin_high": 0.6,
-        "n": 311,
+        "n": 313,
         "stated": 0.546,
-        "observed": 0.5048
+        "observed": 0.508
       },
       {
         "bin_low": 0.6,
         "bin_high": 0.7,
-        "n": 174,
+        "n": 176,
         "stated": 0.6432,
-        "observed": 0.6264
+        "observed": 0.6307
       },
       {
         "bin_low": 0.7,
@@ -104,8 +104,8 @@
         "observed": 0.8333
       }
     ],
-    "xg_mae": 0.9561,
-    "top_scoreline_hit_rate": 0.1085,
+    "xg_mae": 0.9527,
+    "top_scoreline_hit_rate": 0.1102,
     "by_league": {
       "ger.2": {
         "n": 36,
@@ -168,10 +168,10 @@
         "accuracy": 0.54688
       },
       "eng.1": {
-        "n": 117,
-        "brier": 0.62854,
-        "log_loss": 1.04206,
-        "accuracy": 0.47863
+        "n": 125,
+        "brier": 0.61955,
+        "log_loss": 1.03007,
+        "accuracy": 0.488
       },
       "fra.1": {
         "n": 106,
@@ -212,17 +212,17 @@
         "accuracy": 0.48905
       },
       "2026.08.1+4277ba19": {
-        "n": 813,
-        "brier": 0.59061,
-        "log_loss": 0.99195,
-        "accuracy": 0.53014
+        "n": 821,
+        "brier": 0.58961,
+        "log_loss": 0.99061,
+        "accuracy": 0.53106
       }
     },
     "first_kickoff": "2026-08-14T18:30:00+00:00",
     "last_kickoff": "2026-12-02T20:00:00+00:00",
     "baselines": {
       "uniform": 0.66667,
-      "sample_base_rate": 0.65092,
+      "sample_base_rate": 0.65078,
       "note": "sample_base_rate is computed ON this sample and is therefore optimistic; it is a floor, not a competitor"
     }
   },
@@ -261,11 +261,11 @@
       ],
       "model_version": null,
       "basis": "live_published",
-      "n": 575,
-      "brier": 0.56628,
-      "log_loss": 0.95564,
-      "accuracy": 0.55304,
-      "ece": 0.01288,
+      "n": 583,
+      "brier": 0.5652,
+      "log_loss": 0.95425,
+      "accuracy": 0.55403,
+      "ece": 0.01363,
       "reliability": [
         {
           "bin_low": 0.0,
@@ -277,44 +277,44 @@
         {
           "bin_low": 0.1,
           "bin_high": 0.2,
-          "n": 240,
-          "stated": 0.1581,
-          "observed": 0.1208
+          "n": 244,
+          "stated": 0.1582,
+          "observed": 0.1189
         },
         {
           "bin_low": 0.2,
           "bin_high": 0.3,
-          "n": 695,
+          "n": 705,
           "stated": 0.2531,
-          "observed": 0.2547
+          "observed": 0.2553
         },
         {
           "bin_low": 0.3,
           "bin_high": 0.4,
-          "n": 220,
-          "stated": 0.3476,
-          "observed": 0.3455
+          "n": 223,
+          "stated": 0.3475,
+          "observed": 0.3408
         },
         {
           "bin_low": 0.4,
           "bin_high": 0.5,
-          "n": 196,
+          "n": 199,
           "stated": 0.4505,
-          "observed": 0.4541
+          "observed": 0.4523
         },
         {
           "bin_low": 0.5,
           "bin_high": 0.6,
-          "n": 146,
-          "stated": 0.5484,
-          "observed": 0.5411
+          "n": 148,
+          "stated": 0.5485,
+          "observed": 0.5473
         },
         {
           "bin_low": 0.6,
           "bin_high": 0.7,
-          "n": 93,
-          "stated": 0.645,
-          "observed": 0.6882
+          "n": 95,
+          "stated": 0.6451,
+          "observed": 0.6947
         },
         {
           "bin_low": 0.7,
@@ -338,8 +338,8 @@
           "observed": 0.75
         }
       ],
-      "xg_mae": 0.9619,
-      "top_scoreline_hit_rate": 0.1096,
+      "xg_mae": 0.9545,
+      "top_scoreline_hit_rate": 0.1132,
       "by_league": {
         "esp.1": {
           "n": 128,
@@ -348,10 +348,10 @@
           "accuracy": 0.54688
         },
         "eng.1": {
-          "n": 117,
-          "brier": 0.62854,
-          "log_loss": 1.04206,
-          "accuracy": 0.47863
+          "n": 125,
+          "brier": 0.61955,
+          "log_loss": 1.03007,
+          "accuracy": 0.488
         },
         "fra.1": {
           "n": 106,
@@ -374,17 +374,17 @@
       },
       "by_model_version": {
         "2026.08.1+4277ba19": {
-          "n": 575,
-          "brier": 0.56628,
-          "log_loss": 0.95564,
-          "accuracy": 0.55304
+          "n": 583,
+          "brier": 0.5652,
+          "log_loss": 0.95425,
+          "accuracy": 0.55403
         }
       },
       "first_kickoff": "2026-08-15T19:30:00+00:00",
       "last_kickoff": "2026-12-02T20:00:00+00:00",
       "baselines": {
         "uniform": 0.66667,
-        "sample_base_rate": 0.64169,
+        "sample_base_rate": 0.64142,
         "note": "sample_base_rate is computed ON this sample and is therefore optimistic; it is a floor, not a competitor"
       }
     },
@@ -400,11 +400,11 @@
       ],
       "model_version": null,
       "basis": "live_published",
-      "n": 813,
-      "brier": 0.59061,
-      "log_loss": 0.99195,
-      "accuracy": 0.53014,
-      "ece": 0.01228,
+      "n": 821,
+      "brier": 0.58961,
+      "log_loss": 0.99061,
+      "accuracy": 0.53106,
+      "ece": 0.01309,
       "reliability": [
         {
           "bin_low": 0.0,
@@ -416,44 +416,44 @@
         {
           "bin_low": 0.1,
           "bin_high": 0.2,
-          "n": 313,
-          "stated": 0.1586,
-          "observed": 0.1502
+          "n": 317,
+          "stated": 0.1587,
+          "observed": 0.1483
         },
         {
           "bin_low": 0.2,
           "bin_high": 0.3,
-          "n": 1030,
+          "n": 1040,
           "stated": 0.2544,
-          "observed": 0.2641
+          "observed": 0.2644
         },
         {
           "bin_low": 0.3,
           "bin_high": 0.4,
-          "n": 323,
-          "stated": 0.3485,
-          "observed": 0.3251
+          "n": 326,
+          "stated": 0.3484,
+          "observed": 0.3221
         },
         {
           "bin_low": 0.4,
           "bin_high": 0.5,
-          "n": 290,
-          "stated": 0.4496,
-          "observed": 0.4483
+          "n": 293,
+          "stated": 0.4495,
+          "observed": 0.4471
         },
         {
           "bin_low": 0.5,
           "bin_high": 0.6,
-          "n": 217,
+          "n": 219,
           "stated": 0.5473,
-          "observed": 0.53
+          "observed": 0.5342
         },
         {
           "bin_low": 0.6,
           "bin_high": 0.7,
-          "n": 122,
-          "stated": 0.6445,
-          "observed": 0.6475
+          "n": 124,
+          "stated": 0.6446,
+          "observed": 0.6532
         },
         {
           "bin_low": 0.7,
@@ -477,8 +477,8 @@
           "observed": 0.75
         }
       ],
-      "xg_mae": 0.9665,
-      "top_scoreline_hit_rate": 0.1033,
+      "xg_mae": 0.9612,
+      "top_scoreline_hit_rate": 0.106,
       "by_league": {
         "usa.1": {
           "n": 238,
@@ -493,10 +493,10 @@
           "accuracy": 0.54688
         },
         "eng.1": {
-          "n": 117,
-          "brier": 0.62854,
-          "log_loss": 1.04206,
-          "accuracy": 0.47863
+          "n": 125,
+          "brier": 0.61955,
+          "log_loss": 1.03007,
+          "accuracy": 0.488
         },
         "fra.1": {
           "n": 106,
@@ -519,17 +519,17 @@
       },
       "by_model_version": {
         "2026.08.1+4277ba19": {
-          "n": 813,
-          "brier": 0.59061,
-          "log_loss": 0.99195,
-          "accuracy": 0.53014
+          "n": 821,
+          "brier": 0.58961,
+          "log_loss": 0.99061,
+          "accuracy": 0.53106
         }
       },
       "first_kickoff": "2026-08-15T19:30:00+00:00",
       "last_kickoff": "2026-12-02T20:00:00+00:00",
       "baselines": {
         "uniform": 0.66667,
-        "sample_base_rate": 0.64606,
+        "sample_base_rate": 0.64578,
         "note": "sample_base_rate is computed ON this sample and is therefore optimistic; it is a floor, not a competitor"
       }
     },
@@ -545,11 +545,11 @@
       ],
       "model_version": "2026.08.1+4277ba19",
       "basis": "live_published",
-      "n": 813,
-      "brier": 0.59061,
-      "log_loss": 0.99195,
-      "accuracy": 0.53014,
-      "ece": 0.01228,
+      "n": 821,
+      "brier": 0.58961,
+      "log_loss": 0.99061,
+      "accuracy": 0.53106,
+      "ece": 0.01309,
       "reliability": [
         {
           "bin_low": 0.0,
@@ -561,44 +561,44 @@
         {
           "bin_low": 0.1,
           "bin_high": 0.2,
-          "n": 313,
-          "stated": 0.1586,
-          "observed": 0.1502
+          "n": 317,
+          "stated": 0.1587,
+          "observed": 0.1483
         },
         {
           "bin_low": 0.2,
           "bin_high": 0.3,
-          "n": 1030,
+          "n": 1040,
           "stated": 0.2544,
-          "observed": 0.2641
+          "observed": 0.2644
         },
         {
           "bin_low": 0.3,
           "bin_high": 0.4,
-          "n": 323,
-          "stated": 0.3485,
-          "observed": 0.3251
+          "n": 326,
+          "stated": 0.3484,
+          "observed": 0.3221
         },
         {
           "bin_low": 0.4,
           "bin_high": 0.5,
-          "n": 290,
-          "stated": 0.4496,
-          "observed": 0.4483
+          "n": 293,
+          "stated": 0.4495,
+          "observed": 0.4471
         },
         {
           "bin_low": 0.5,
           "bin_high": 0.6,
-          "n": 217,
+          "n": 219,
           "stated": 0.5473,
-          "observed": 0.53
+          "observed": 0.5342
         },
         {
           "bin_low": 0.6,
           "bin_high": 0.7,
-          "n": 122,
-          "stated": 0.6445,
-          "observed": 0.6475
+          "n": 124,
+          "stated": 0.6446,
+          "observed": 0.6532
         },
         {
           "bin_low": 0.7,
@@ -622,8 +622,8 @@
           "observed": 0.75
         }
       ],
-      "xg_mae": 0.9665,
-      "top_scoreline_hit_rate": 0.1033,
+      "xg_mae": 0.9612,
+      "top_scoreline_hit_rate": 0.106,
       "by_league": {
         "usa.1": {
           "n": 238,
@@ -638,10 +638,10 @@
           "accuracy": 0.54688
         },
         "eng.1": {
-          "n": 117,
-          "brier": 0.62854,
-          "log_loss": 1.04206,
-          "accuracy": 0.47863
+          "n": 125,
+          "brier": 0.61955,
+          "log_loss": 1.03007,
+          "accuracy": 0.488
         },
         "fra.1": {
           "n": 106,
@@ -664,17 +664,17 @@
       },
       "by_model_version": {
         "2026.08.1+4277ba19": {
-          "n": 813,
-          "brier": 0.59061,
-          "log_loss": 0.99195,
-          "accuracy": 0.53014
+          "n": 821,
+          "brier": 0.58961,
+          "log_loss": 0.99061,
+          "accuracy": 0.53106
         }
       },
       "first_kickoff": "2026-08-15T19:30:00+00:00",
       "last_kickoff": "2026-12-02T20:00:00+00:00",
       "baselines": {
         "uniform": 0.66667,
-        "sample_base_rate": 0.64606,
+        "sample_base_rate": 0.64578,
         "note": "sample_base_rate is computed ON this sample and is therefore optimistic; it is a floor, not a competitor"
       }
     }
