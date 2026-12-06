@@ -1,29 +1,29 @@
 {
-  "generated_at": "2026-12-06T15:31:39.548202",
-  "total_predictions_analyzed": 2219,
-  "overall_accuracy": 0.4588,
+  "generated_at": "2026-12-06T21:39:57.849994",
+  "total_predictions_analyzed": 2231,
+  "overall_accuracy": 0.4585,
   "by_league": {
     "La Liga": {
-      "predictions": 311,
-      "accuracy": 0.5048,
-      "brier_score": 0.5971,
-      "scoreline_rate": 0.119,
-      "actual_draw_rate": 0.2476,
-      "predicted_draw_rate": 0.2802,
-      "draw_rate_adjustment": -0.00977,
-      "actual_home_win_rate": 0.463,
-      "predicted_home_win_rate": 0.418,
-      "home_adv_adjustment": 0.009,
+      "predictions": 313,
+      "accuracy": 0.5016,
+      "brier_score": 0.5988,
+      "scoreline_rate": 0.1182,
+      "actual_draw_rate": 0.2492,
+      "predicted_draw_rate": 0.2801,
+      "draw_rate_adjustment": -0.00926,
+      "actual_home_win_rate": 0.4601,
+      "predicted_home_win_rate": 0.4172,
+      "home_adv_adjustment": 0.00857,
       "avg_goals_diff": 0.102,
-      "goals_scale_adjustment": 0.00508,
+      "goals_scale_adjustment": 0.0051,
       "confidence_calibration": {
         "high": {
-          "count": 83,
-          "accuracy": 0.6627
+          "count": 84,
+          "accuracy": 0.6548
         },
         "medium": {
-          "count": 208,
-          "accuracy": 0.4567
+          "count": 209,
+          "accuracy": 0.4545
         },
         "low": {
           "count": 20,
@@ -32,26 +32,26 @@
       }
     },
     "Premier League": {
-      "predictions": 318,
-      "accuracy": 0.4025,
-      "brier_score": 0.6692,
-      "scoreline_rate": 0.1069,
-      "actual_draw_rate": 0.3113,
-      "predicted_draw_rate": 0.2794,
-      "draw_rate_adjustment": 0.00957,
-      "actual_home_win_rate": 0.3899,
-      "predicted_home_win_rate": 0.4176,
-      "home_adv_adjustment": -0.00554,
-      "avg_goals_diff": -0.321,
-      "goals_scale_adjustment": -0.01606,
+      "predictions": 321,
+      "accuracy": 0.3988,
+      "brier_score": 0.6704,
+      "scoreline_rate": 0.1059,
+      "actual_draw_rate": 0.3146,
+      "predicted_draw_rate": 0.2788,
+      "draw_rate_adjustment": 0.01075,
+      "actual_home_win_rate": 0.3863,
+      "predicted_home_win_rate": 0.4171,
+      "home_adv_adjustment": -0.00616,
+      "avg_goals_diff": -0.34,
+      "goals_scale_adjustment": -0.01699,
       "confidence_calibration": {
         "high": {
-          "count": 98,
-          "accuracy": 0.4796
+          "count": 99,
+          "accuracy": 0.4747
         },
         "medium": {
-          "count": 210,
-          "accuracy": 0.3762
+          "count": 212,
+          "accuracy": 0.3726
         },
         "low": {
           "count": 10,
@@ -60,26 +60,26 @@
       }
     },
     "Ligue 1": {
-      "predictions": 240,
-      "accuracy": 0.475,
-      "brier_score": 0.6126,
-      "scoreline_rate": 0.1042,
-      "actual_draw_rate": 0.225,
-      "predicted_draw_rate": 0.2784,
-      "draw_rate_adjustment": -0.01603,
-      "actual_home_win_rate": 0.4458,
-      "predicted_home_win_rate": 0.4097,
-      "home_adv_adjustment": 0.00723,
-      "avg_goals_diff": 0.099,
-      "goals_scale_adjustment": 0.00494,
+      "predictions": 242,
+      "accuracy": 0.4793,
+      "brier_score": 0.6098,
+      "scoreline_rate": 0.1033,
+      "actual_draw_rate": 0.2231,
+      "predicted_draw_rate": 0.2779,
+      "draw_rate_adjustment": -0.01643,
+      "actual_home_win_rate": 0.4463,
+      "predicted_home_win_rate": 0.4085,
+      "home_adv_adjustment": 0.00756,
+      "avg_goals_diff": 0.113,
+      "goals_scale_adjustment": 0.00567,
       "confidence_calibration": {
         "high": {
-          "count": 68,
-          "accuracy": 0.6029
+          "count": 69,
+          "accuracy": 0.6087
         },
         "medium": {
-          "count": 162,
-          "accuracy": 0.4321
+          "count": 163,
+          "accuracy": 0.4356
         },
         "low": {
           "count": 10,
@@ -116,22 +116,22 @@
       }
     },
     "Bundesliga": {
-      "predictions": 256,
-      "accuracy": 0.4688,
-      "brier_score": 0.6335,
-      "scoreline_rate": 0.0586,
-      "actual_draw_rate": 0.2539,
-      "predicted_draw_rate": 0.2807,
-      "draw_rate_adjustment": -0.00804,
-      "actual_home_win_rate": 0.4531,
-      "predicted_home_win_rate": 0.4097,
-      "home_adv_adjustment": 0.00868,
-      "avg_goals_diff": 0.252,
-      "goals_scale_adjustment": 0.0126,
+      "predictions": 258,
+      "accuracy": 0.469,
+      "brier_score": 0.6356,
+      "scoreline_rate": 0.0581,
+      "actual_draw_rate": 0.2519,
+      "predicted_draw_rate": 0.2827,
+      "draw_rate_adjustment": -0.00922,
+      "actual_home_win_rate": 0.4535,
+      "predicted_home_win_rate": 0.4072,
+      "home_adv_adjustment": 0.00925,
+      "avg_goals_diff": 0.267,
+      "goals_scale_adjustment": 0.01335,
       "confidence_calibration": {
         "high": {
-          "count": 91,
-          "accuracy": 0.6044
+          "count": 93,
+          "accuracy": 0.6022
         },
         "medium": {
           "count": 161,
@@ -172,26 +172,26 @@
       }
     },
     "Serie A": {
-      "predictions": 320,
-      "accuracy": 0.5125,
-      "brier_score": 0.6164,
-      "scoreline_rate": 0.0875,
-      "actual_draw_rate": 0.2062,
-      "predicted_draw_rate": 0.31,
-      "draw_rate_adjustment": -0.03112,
-      "actual_home_win_rate": 0.4375,
-      "predicted_home_win_rate": 0.393,
-      "home_adv_adjustment": 0.00889,
+      "predictions": 323,
+      "accuracy": 0.5139,
+      "brier_score": 0.6145,
+      "scoreline_rate": 0.0867,
+      "actual_draw_rate": 0.2074,
+      "predicted_draw_rate": 0.3093,
+      "draw_rate_adjustment": -0.03057,
+      "actual_home_win_rate": 0.4396,
+      "predicted_home_win_rate": 0.3944,
+      "home_adv_adjustment": 0.00905,
       "avg_goals_diff": 0.176,
-      "goals_scale_adjustment": 0.00882,
+      "goals_scale_adjustment": 0.00881,
       "confidence_calibration": {
         "high": {
-          "count": 91,
-          "accuracy": 0.6923
+          "count": 93,
+          "accuracy": 0.6989
         },
         "medium": {
-          "count": 226,
-          "accuracy": 0.4469
+          "count": 227,
+          "accuracy": 0.4449
         },
         "low": {
           "count": 3,
