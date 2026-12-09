@@ -1414,10 +1414,10 @@
   },
   {
    "competition_id": "esp.1",
-   "coverage": 0.4917,
-   "covered": 4122,
+   "coverage": 0.4918,
+   "covered": 4123,
    "gender": "M",
-   "matches": 8383,
+   "matches": 8384,
    "name": "La Liga",
    "seasons": [
     {
@@ -1629,17 +1629,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 151,
-     "matches": 151,
+     "covered": 152,
+     "matches": 152,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 13,
-     "with_events": 138
+     "with_events": 139
     }
    ],
    "uncovered": 4261,
    "verified_empty": 286,
-   "with_events": 3836
+   "with_events": 3837
   },
   {
    "competition_id": "esp.2",
@@ -4286,14 +4286,14 @@
    "with_events": 792
   }
  ],
- "generated_at": "2026-12-08T20:45:36+00:00",
+ "generated_at": "2026-12-09T23:39:18+00:00",
  "schema": 1,
  "totals": {
   "coverage": 0.4441,
-  "covered": 36903,
-  "matches": 83101,
+  "covered": 36904,
+  "matches": 83102,
   "uncovered": 46198,
   "verified_empty": 2332,
-  "with_events": 34571
+  "with_events": 34572
  }
 }
