@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T14:34:04.922036+00:00",
+  "generated_at": "2026-12-18T14:17:01.813562+00:00",
   "method": {
     "model_version": "2026.08.1+4277ba19",
     "release": "2026.08.1",
@@ -515,8 +515,8 @@
         "source": "espn",
         "scope": "regular-season",
         "season_type": 1,
-        "observed_at": "2026-12-17T14:33:41.605582+00:00",
-        "proof_checked_at": "2026-12-17T14:33:50.753486+00:00",
+        "observed_at": "2026-12-18T14:16:38.268485+00:00",
+        "proof_checked_at": "2026-12-18T14:16:47.355774+00:00",
         "latest_result_kickoff_at": "2026-11-08T00:00:00+00:00",
         "results_through": "2026-11-08",
         "matches_reconciled": 510,
