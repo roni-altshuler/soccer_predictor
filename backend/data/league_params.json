@@ -1,6 +1,6 @@
 {
   "version": "5.0.1",
-  "updated_at": "2026-12-15T01:20:54.037736+00:00",
+  "updated_at": "2026-12-19T01:01:27.077982+00:00",
   "description": "Single source of truth for per-league model parameters. Read by both Python backend and TypeScript frontend.",
   "leagues": {
     "eng.1": {
@@ -30,10 +30,10 @@
     "ger.1": {
       "display_name": "Bundesliga",
       "country": "Germany",
-      "avg_goals": 1.6085,
-      "home_adv": 0.3729,
+      "avg_goals": 1.608,
+      "home_adv": 0.3741,
       "rho": -0.11,
-      "draw_rate": 0.2483,
+      "draw_rate": 0.2481,
       "league_coefficient": 1.05,
       "total_matchdays": 34,
       "relegation_spots": 3,
@@ -42,10 +42,10 @@
     "ita.1": {
       "display_name": "Serie A",
       "country": "Italy",
-      "avg_goals": 1.2937,
-      "home_adv": 0.2018,
+      "avg_goals": 1.2964,
+      "home_adv": 0.1968,
       "rho": -0.14,
-      "draw_rate": 0.2683,
+      "draw_rate": 0.2679,
       "league_coefficient": 1.05,
       "total_matchdays": 38,
       "relegation_spots": 3,
