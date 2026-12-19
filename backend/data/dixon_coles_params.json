@@ -6,7 +6,7 @@
       "home_adv": 0.148776,
       "last_match_date": "2026-09-20T15:30:00+00:00",
       "n_seasons": 5,
-      "rho": -0.00931,
+      "rho": -0.009311,
       "source": "fdcouk",
       "teams": {
         "Arsenal": {
@@ -18,7 +18,7 @@
           "defence": -0.113063
         },
         "Bournemouth": {
-          "attack": 0.024451,
+          "attack": 0.024452,
           "defence": -0.20029
         },
         "Brentford": {
@@ -34,7 +34,7 @@
           "defence": -0.488369
         },
         "Chelsea": {
-          "attack": 0.20383,
+          "attack": 0.203829,
           "defence": -0.109711
         },
         "Coventry City": {
@@ -46,7 +46,7 @@
           "defence": -0.10287
         },
         "Everton": {
-          "attack": -0.266736,
+          "attack": -0.266737,
           "defence": -0.027111
         },
         "Fulham": {
@@ -54,8 +54,8 @@
           "defence": -0.190861
         },
         "Hull City": {
-          "attack": -0.107036,
-          "defence": -0.20837
+          "attack": -0.107035,
+          "defence": -0.208369
         },
         "Ipswich Town": {
           "attack": -0.390839,
@@ -90,7 +90,7 @@
           "defence": -0.108771
         },
         "Norwich City": {
-          "attack": -0.805888,
+          "attack": -0.805889,
           "defence": -0.65179
         },
         "Nottingham Forest": {
@@ -106,7 +106,7 @@
           "defence": -0.560225
         },
         "Sunderland": {
-          "attack": 1.259567,
+          "attack": 1.259568,
           "defence": -0.987957
         },
         "Tottenham Hotspur": {
@@ -901,145 +901,145 @@
       }
     },
     "usa.1": {
-      "fitted_matches": 1189,
+      "fitted_matches": 1190,
       "half_life_days": 390.0,
-      "home_adv": 0.254091,
-      "last_match_date": "2026-12-13T02:00:00+00:00",
+      "home_adv": 0.254237,
+      "last_match_date": "2026-12-19T02:00:00+00:00",
       "n_seasons": 5,
-      "rho": -0.003418,
+      "rho": -0.001261,
       "source": "espn",
       "teams": {
         "Arsenal": {
-          "attack": 0.702598,
+          "attack": 0.706046,
           "defence": 3.0
         },
         "Atlanta United": {
-          "attack": -0.175046,
-          "defence": -0.365406
+          "attack": -0.174902,
+          "defence": -0.365633
         },
         "Austin FC": {
-          "attack": -0.198116,
-          "defence": -0.368755
+          "attack": -0.197781,
+          "defence": -0.369094
         },
         "CF Montréal": {
-          "attack": -0.332093,
-          "defence": -0.422115
+          "attack": -0.331398,
+          "defence": -0.422663
         },
         "Charlotte FC": {
-          "attack": 0.191287,
-          "defence": -0.1512
+          "attack": 0.19162,
+          "defence": -0.151607
         },
         "Chicago Fire FC": {
-          "attack": 0.259913,
-          "defence": -0.311363
+          "attack": 0.260532,
+          "defence": -0.311992
         },
         "Colorado Rapids": {
-          "attack": -0.125428,
-          "defence": -0.259468
+          "attack": -0.124992,
+          "defence": -0.260005
         },
         "Columbus Crew": {
-          "attack": 0.152514,
-          "defence": -0.125285
+          "attack": 0.153089,
+          "defence": -0.125874
         },
         "D.C. United": {
-          "attack": -0.342092,
-          "defence": -0.392951
+          "attack": -0.341781,
+          "defence": -0.393295
         },
         "FC Cincinnati": {
-          "attack": 0.188566,
-          "defence": -0.33936
+          "attack": 0.189032,
+          "defence": -0.339883
         },
         "FC Dallas": {
-          "attack": 0.128576,
-          "defence": -0.242914
+          "attack": 0.129027,
+          "defence": -0.243263
         },
         "Houston Dynamo FC": {
-          "attack": -0.156023,
-          "defence": -0.160588
+          "attack": -0.155628,
+          "defence": -0.161136
         },
         "Inter Miami": {
-          "attack": 0.478667,
-          "defence": -0.307764
+          "attack": 0.478852,
+          "defence": -0.308037
         },
         "LA Galaxy": {
-          "attack": -0.001237,
-          "defence": -0.403569
+          "attack": -0.000648,
+          "defence": -0.403993
         },
         "LAFC": {
-          "attack": 0.125957,
-          "defence": -0.017962
+          "attack": 0.126553,
+          "defence": -0.018428
         },
         "Liga MX All-Stars": {
-          "attack": -0.063082,
+          "attack": -0.056315,
           "defence": -3.0
         },
         "MLS All-Stars": {
-          "attack": -1.957111,
-          "defence": -0.904232
+          "attack": -1.957193,
+          "defence": -0.895984
         },
         "Minnesota United FC": {
-          "attack": 0.113507,
-          "defence": -0.277177
+          "attack": 0.113731,
+          "defence": -0.277407
         },
         "Nashville SC": {
-          "attack": 0.176677,
-          "defence": 0.231282
+          "attack": 0.176793,
+          "defence": 0.231188
         },
         "New England Revolution": {
-          "attack": 0.027127,
-          "defence": -0.088361
+          "attack": 0.013405,
+          "defence": -0.072936
         },
         "New York City FC": {
-          "attack": -0.032335,
-          "defence": -0.031392
+          "attack": -0.031929,
+          "defence": -0.031909
         },
         "Orlando City SC": {
-          "attack": 0.238574,
-          "defence": -0.490839
+          "attack": 0.238901,
+          "defence": -0.491325
         },
         "Philadelphia Union": {
-          "attack": 0.204213,
-          "defence": -0.072558
+          "attack": 0.20542,
+          "defence": -0.073892
         },
         "Portland Timbers": {
-          "attack": 0.054971,
-          "defence": -0.346887
+          "attack": 0.055142,
+          "defence": -0.34692
         },
         "Real Salt Lake": {
-          "attack": -0.100654,
-          "defence": -0.210611
+          "attack": -0.099372,
+          "defence": -0.211547
         },
         "Red Bull New York": {
-          "attack": -0.043513,
-          "defence": -0.279488
+          "attack": -0.04333,
+          "defence": -0.2798
         },
         "San Diego FC": {
-          "attack": 0.145556,
-          "defence": -0.301483
+          "attack": 0.146158,
+          "defence": -0.301965
         },
         "San Jose Earthquakes": {
-          "attack": 0.152025,
-          "defence": -0.368647
+          "attack": 0.152563,
+          "defence": -0.36932
         },
         "Seattle Sounders": {
-          "attack": -0.029117,
-          "defence": -0.151243
+          "attack": -0.028493,
+          "defence": -0.151827
         },
         "Sporting Kansas City": {
-          "attack": -0.147169,
-          "defence": -0.621815
+          "attack": -0.146751,
+          "defence": -0.622181
         },
         "St. Louis CITY SC": {
-          "attack": 0.097693,
-          "defence": -0.245865
+          "attack": 0.098485,
+          "defence": -0.246647
         },
         "Toronto FC": {
-          "attack": -0.052279,
-          "defence": -0.329385
+          "attack": -0.051906,
+          "defence": -0.329859
         },
         "Vancouver Whitecaps": {
-          "attack": 0.316875,
-          "defence": 0.116638
+          "attack": 0.307068,
+          "defence": 0.135993
         }
       }
     },
@@ -1123,7 +1123,7 @@
       }
     }
   },
-  "generated_at": "2026-12-18T15:14:57+00:00",
+  "generated_at": "2026-12-19T14:30:10+00:00",
   "half_life_days": 390.0,
   "schema": 1
 }
