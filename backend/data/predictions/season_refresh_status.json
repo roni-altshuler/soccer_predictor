@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "state": "degraded",
-  "attempted_at": "2026-12-19T13:30:13.480518+00:00",
+  "attempted_at": "2026-12-20T13:40:36.703485+00:00",
   "requests": 1,
   "request_limit": 6,
   "leagues": [
@@ -37,5 +37,5 @@
     }
   ],
   "reason": "http_403",
-  "workflow_run": "50493183027"
+  "workflow_run": "50632403949"
 }
