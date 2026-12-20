@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-20T11:57:16.499037",
-  "total_predictions_analyzed": 2305,
-  "overall_accuracy": 0.4581,
+  "generated_at": "2026-12-20T18:11:57.065521",
+  "total_predictions_analyzed": 2314,
+  "overall_accuracy": 0.4585,
   "by_league": {
     "La Liga": {
-      "predictions": 330,
-      "accuracy": 0.5,
-      "brier_score": 0.5987,
-      "scoreline_rate": 0.1152,
-      "actual_draw_rate": 0.2545,
-      "predicted_draw_rate": 0.2771,
-      "draw_rate_adjustment": -0.00676,
-      "actual_home_win_rate": 0.4545,
-      "predicted_home_win_rate": 0.421,
-      "home_adv_adjustment": 0.00671,
-      "avg_goals_diff": 0.16,
-      "goals_scale_adjustment": 0.00801,
+      "predictions": 332,
+      "accuracy": 0.503,
+      "brier_score": 0.5965,
+      "scoreline_rate": 0.1145,
+      "actual_draw_rate": 0.253,
+      "predicted_draw_rate": 0.2768,
+      "draw_rate_adjustment": -0.00712,
+      "actual_home_win_rate": 0.4548,
+      "predicted_home_win_rate": 0.4212,
+      "home_adv_adjustment": 0.00672,
+      "avg_goals_diff": 0.165,
+      "goals_scale_adjustment": 0.00826,
       "confidence_calibration": {
         "high": {
-          "count": 92,
-          "accuracy": 0.6522
+          "count": 94,
+          "accuracy": 0.6596
         },
         "medium": {
           "count": 218,
@@ -32,26 +32,26 @@
       }
     },
     "Premier League": {
-      "predictions": 336,
-      "accuracy": 0.4048,
-      "brier_score": 0.6705,
-      "scoreline_rate": 0.1042,
-      "actual_draw_rate": 0.3125,
-      "predicted_draw_rate": 0.2764,
-      "draw_rate_adjustment": 0.01082,
-      "actual_home_win_rate": 0.3899,
-      "predicted_home_win_rate": 0.42,
-      "home_adv_adjustment": -0.00602,
-      "avg_goals_diff": -0.315,
-      "goals_scale_adjustment": -0.01573,
+      "predictions": 339,
+      "accuracy": 0.4071,
+      "brier_score": 0.67,
+      "scoreline_rate": 0.1032,
+      "actual_draw_rate": 0.3127,
+      "predicted_draw_rate": 0.2756,
+      "draw_rate_adjustment": 0.01111,
+      "actual_home_win_rate": 0.3923,
+      "predicted_home_win_rate": 0.4218,
+      "home_adv_adjustment": -0.0059,
+      "avg_goals_diff": -0.317,
+      "goals_scale_adjustment": -0.01586,
       "confidence_calibration": {
         "high": {
-          "count": 109,
-          "accuracy": 0.4771
+          "count": 111,
+          "accuracy": 0.4775
         },
         "medium": {
-          "count": 217,
-          "accuracy": 0.3779
+          "count": 218,
+          "accuracy": 0.3807
         },
         "low": {
           "count": 10,
@@ -116,26 +116,26 @@
       }
     },
     "Bundesliga": {
-      "predictions": 273,
-      "accuracy": 0.4652,
-      "brier_score": 0.6393,
-      "scoreline_rate": 0.0549,
-      "actual_draw_rate": 0.2491,
+      "predictions": 274,
+      "accuracy": 0.4635,
+      "brier_score": 0.6395,
+      "scoreline_rate": 0.0547,
+      "actual_draw_rate": 0.2482,
       "predicted_draw_rate": 0.284,
-      "draw_rate_adjustment": -0.01048,
-      "actual_home_win_rate": 0.4579,
-      "predicted_home_win_rate": 0.4068,
-      "home_adv_adjustment": 0.01021,
-      "avg_goals_diff": 0.313,
-      "goals_scale_adjustment": 0.01564,
+      "draw_rate_adjustment": -0.01074,
+      "actual_home_win_rate": 0.4599,
+      "predicted_home_win_rate": 0.4066,
+      "home_adv_adjustment": 0.01065,
+      "avg_goals_diff": 0.312,
+      "goals_scale_adjustment": 0.01558,
       "confidence_calibration": {
         "high": {
           "count": 105,
           "accuracy": 0.5905
         },
         "medium": {
-          "count": 164,
-          "accuracy": 0.3841
+          "count": 165,
+          "accuracy": 0.3818
         },
         "low": {
           "count": 4,
@@ -172,26 +172,26 @@
       }
     },
     "Serie A": {
-      "predictions": 340,
-      "accuracy": 0.5118,
-      "brier_score": 0.6157,
-      "scoreline_rate": 0.0882,
-      "actual_draw_rate": 0.2088,
+      "predictions": 343,
+      "accuracy": 0.5102,
+      "brier_score": 0.6158,
+      "scoreline_rate": 0.0904,
+      "actual_draw_rate": 0.207,
       "predicted_draw_rate": 0.3077,
-      "draw_rate_adjustment": -0.02967,
-      "actual_home_win_rate": 0.4382,
-      "predicted_home_win_rate": 0.3952,
-      "home_adv_adjustment": 0.00861,
-      "avg_goals_diff": 0.213,
-      "goals_scale_adjustment": 0.01066,
+      "draw_rate_adjustment": -0.0302,
+      "actual_home_win_rate": 0.4373,
+      "predicted_home_win_rate": 0.3953,
+      "home_adv_adjustment": 0.0084,
+      "avg_goals_diff": 0.214,
+      "goals_scale_adjustment": 0.01072,
       "confidence_calibration": {
         "high": {
           "count": 97,
           "accuracy": 0.6907
         },
         "medium": {
-          "count": 240,
-          "accuracy": 0.4458
+          "count": 243,
+          "accuracy": 0.4444
         },
         "low": {
           "count": 3,
