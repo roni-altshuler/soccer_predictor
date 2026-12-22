@@ -1,29 +1,29 @@
 {
-  "generated_at": "2026-12-21T21:58:51.101399",
-  "total_predictions_analyzed": 2322,
-  "overall_accuracy": 0.4591,
+  "generated_at": "2026-12-22T03:00:49.605282",
+  "total_predictions_analyzed": 2324,
+  "overall_accuracy": 0.4587,
   "by_league": {
     "La Liga": {
-      "predictions": 335,
-      "accuracy": 0.5075,
+      "predictions": 336,
+      "accuracy": 0.506,
       "brier_score": 0.5946,
-      "scoreline_rate": 0.1164,
-      "actual_draw_rate": 0.2507,
+      "scoreline_rate": 0.1161,
+      "actual_draw_rate": 0.25,
       "predicted_draw_rate": 0.2765,
-      "draw_rate_adjustment": -0.00773,
-      "actual_home_win_rate": 0.4567,
-      "predicted_home_win_rate": 0.4207,
-      "home_adv_adjustment": 0.0072,
-      "avg_goals_diff": 0.159,
-      "goals_scale_adjustment": 0.00797,
+      "draw_rate_adjustment": -0.00795,
+      "actual_home_win_rate": 0.4583,
+      "predicted_home_win_rate": 0.4206,
+      "home_adv_adjustment": 0.00756,
+      "avg_goals_diff": 0.161,
+      "goals_scale_adjustment": 0.00804,
       "confidence_calibration": {
         "high": {
           "count": 96,
           "accuracy": 0.6667
         },
         "medium": {
-          "count": 219,
-          "accuracy": 0.4521
+          "count": 220,
+          "accuracy": 0.45
         },
         "low": {
           "count": 20,
@@ -32,26 +32,26 @@
       }
     },
     "Premier League": {
-      "predictions": 340,
-      "accuracy": 0.4088,
+      "predictions": 341,
+      "accuracy": 0.4076,
       "brier_score": 0.6687,
-      "scoreline_rate": 0.1029,
-      "actual_draw_rate": 0.3118,
-      "predicted_draw_rate": 0.2755,
-      "draw_rate_adjustment": 0.01088,
-      "actual_home_win_rate": 0.3941,
+      "scoreline_rate": 0.1026,
+      "actual_draw_rate": 0.3109,
+      "predicted_draw_rate": 0.2754,
+      "draw_rate_adjustment": 0.01064,
+      "actual_home_win_rate": 0.393,
       "predicted_home_win_rate": 0.4224,
-      "home_adv_adjustment": -0.00566,
-      "avg_goals_diff": -0.309,
-      "goals_scale_adjustment": -0.01547,
+      "home_adv_adjustment": -0.00589,
+      "avg_goals_diff": -0.311,
+      "goals_scale_adjustment": -0.01557,
       "confidence_calibration": {
         "high": {
           "count": 112,
           "accuracy": 0.4821
         },
         "medium": {
-          "count": 218,
-          "accuracy": 0.3807
+          "count": 219,
+          "accuracy": 0.379
         },
         "low": {
           "count": 10,
