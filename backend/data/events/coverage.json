@@ -1042,10 +1042,10 @@
   },
   {
    "competition_id": "eng.1",
-   "coverage": 0.5732,
-   "covered": 4717,
+   "coverage": 0.5733,
+   "covered": 4718,
    "gender": "M",
-   "matches": 8229,
+   "matches": 8230,
    "name": "Premier League",
    "seasons": [
     {
@@ -1257,17 +1257,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 159,
-     "matches": 159,
+     "covered": 160,
+     "matches": 160,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 10,
-     "with_events": 149
+     "with_events": 150
     }
    ],
    "uncovered": 3512,
    "verified_empty": 305,
-   "with_events": 4412
+   "with_events": 4413
   },
   {
    "competition_id": "eng.1.w",
@@ -1414,10 +1414,10 @@
   },
   {
    "competition_id": "esp.1",
-   "coverage": 0.4929,
-   "covered": 4142,
+   "coverage": 0.493,
+   "covered": 4143,
    "gender": "M",
-   "matches": 8403,
+   "matches": 8404,
    "name": "La Liga",
    "seasons": [
     {
@@ -1629,17 +1629,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 171,
-     "matches": 171,
+     "covered": 172,
+     "matches": 172,
      "season": 2026,
      "uncovered": 0,
      "verified_empty": 14,
-     "with_events": 157
+     "with_events": 158
     }
    ],
    "uncovered": 4261,
    "verified_empty": 287,
-   "with_events": 3855
+   "with_events": 3856
   },
   {
    "competition_id": "esp.2",
@@ -4286,14 +4286,14 @@
    "with_events": 792
   }
  ],
- "generated_at": "2026-12-21T18:08:10+00:00",
+ "generated_at": "2026-12-22T16:04:32+00:00",
  "schema": 1,
  "totals": {
   "coverage": 0.4447,
-  "covered": 36992,
-  "matches": 83190,
+  "covered": 36994,
+  "matches": 83192,
   "uncovered": 46198,
   "verified_empty": 2335,
-  "with_events": 34657
+  "with_events": 34659
  }
 }
