@@ -152,6 +152,20 @@ export async function checkNavigationRaces({ browser, base, out, date, today, fi
       delayId = String(oldMatch.match_id)
       oldGate = new Promise((resolve) => { releaseOld = resolve })
       const started = new Promise((resolve) => { oldStarted = resolve })
+      // Verify both the real abort on unmount and a transport that already
+      // committed the response and can no longer honour cancellation.
+      if (navigation === 'direct-client-route') {
+        await page.addInitScript((id) => {
+          const original = window.fetch
+          window.fetch = (url, init) => {
+            if (typeof url === 'string' && new URL(url, location.href).pathname === '/api/match/' + id) {
+              return original(url, { ...init, signal: undefined })
+            }
+            return original(url, init)
+          }
+        }, delayId)
+      }
+      const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/match/' + delayId)
       await page.goto(new URL(`/matches/${delayId}?league=eng.1`, base).href, { waitUntil: 'domcontentloaded' })
       await page.getByLabel('Loading match details', { exact: true }).waitFor()
       await started
@@ -169,14 +183,20 @@ export async function checkNavigationRaces({ browser, base, out, date, today, fi
       const heading = `${newMatch.home_team} vs ${newMatch.away_team}`
       await page.getByRole('heading', { name: heading, exact: true }).waitFor()
       console.log(`Delayed detail ${width}px ${navigation}: new response shown`)
-      const finished = page.waitForEvent('requestfinished', { predicate: (request) => new URL(request.url()).pathname === `/api/match/${delayId}` })
       releaseOld()
-      await finished
+      const old = await request
+      const response = await old.response()
+      if (navigation === 'through-matchday') {
+        assert.equal(old.failure()?.errorText, 'net::ERR_ABORTED')
+      } else {
+        assert(response && response.ok(), 'The delayed response must reach the browser')
+        assert.equal(await response.finished(), null)
+      }
       await page.waitForLoadState('networkidle')
       const afterOldResponse = await page.getByRole('heading', { level: 1 }).allTextContents()
       compare(afterOldResponse, [heading], `${width} ${navigation}: delayed old match cannot replace new detail`)
       assert.equal(new URL(page.url()).pathname, `/matches/${newMatch.match_id}`)
-      delayedOldResponses.push({ navigation, oldId: delayId, newId: String(newMatch.match_id), oldResponseFinished: true, headingAfterOldResponse: afterOldResponse })
+      delayedOldResponses.push({ navigation, oldId: delayId, newId: String(newMatch.match_id), oldResponseFinished: !!response, headingAfterOldResponse: afterOldResponse })
     }
     assert.deepEqual(errors, [], 'Unexpected browser errors')
     const report = { width, samePath, focusPixels, delayedOldResponses, failures, errors }

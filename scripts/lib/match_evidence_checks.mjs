@@ -13,9 +13,18 @@ export async function checkMatchEvidence({ browser, base, out }) {
   const query = `league=eng.1&gender=M&from=${from}&asOf=${asOf}`
   const served = await (await fetch(`${base}/api/v1/match-evidence?${query}`)).json()
   assert(served.available && served.records.length > 20)
-  const cutoff = await (await fetch(`${base}/api/v1/match-evidence?${query.replace(`asOf=${asOf}`, 'asOf=2026-09-20')}`)).json()
+  // Choose an earlier date from this same rolling window. A fixed September
+  // cutoff eventually predates 'from' and asks the API for an invalid range.
+  const settled = served.records.filter(r => r.result).map(r => r.date).sort()
+  const earlier = settled[Math.floor(settled.length / 2)]
+  assert(earlier && earlier >= from && earlier < asOf)
+  const params = new URLSearchParams(query)
+  params.set('asOf', earlier)
+  const response = await fetch(`${base}/api/v1/match-evidence?${params}`)
+  assert.equal(response.status, 200)
+  const cutoff = await response.json()
   assert(cutoff.records.filter((r) => r.result).length < served.records.filter((r) => r.result).length)
-  assert(cutoff.records.every((r) => !r.result || r.result.knownAt <= '2026-09-20T23:59:59.999Z'))
+  assert(cutoff.records.every((r) => !r.result || r.result.knownAt <= earlier + 'T23:59:59.999Z'))
   for (const bad of ['asOf=bad', 'asOf=2099-01-01', 'from=2026-02-30', 'from=2024-01-01']) {
     const q = new URLSearchParams(query), [name, value] = bad.split('='); q.set(name, value)
     assert.equal((await fetch(`${base}/api/v1/match-evidence?${q}`)).status, 400)
@@ -57,7 +66,7 @@ export async function checkMatchEvidence({ browser, base, out }) {
             pending.push({ release, done })
             await gate
             try {
-              const raw = url.searchParams.get('asOf') === '2026-09-20' ? cutoff : served
+              const raw = url.searchParams.get('asOf') === earlier ? cutoff : served
               await route.fulfill({ json: raw })
             } finally { delivered() }
             return
@@ -154,7 +163,7 @@ export async function checkMatchEvidence({ browser, base, out }) {
       await page.getByText('Loading recorded match evidence…', { exact: true }).waitFor()
       const waitRequests = async (n) => { for (let i = 0; pending.length < n && i < 100; i++) await page.waitForTimeout(20); assert.equal(pending.length, n) }
       await waitRequests(1); await audit('loading'); await capture('loading')
-      await page.getByLabel('Results known through (UTC)').fill('2026-09-20')
+      await page.getByLabel('Results known through (UTC)').fill(earlier)
       await page.getByRole('button', { name: 'Apply dates' }).click(); await waitRequests(2)
       await page.evaluate(() => { window.__evidenceWatch.blocked = true })
       pending[0].release(); await pending[0].done; await page.waitForTimeout(150)
@@ -163,7 +172,7 @@ export async function checkMatchEvidence({ browser, base, out }) {
       await page.evaluate(() => { window.__evidenceWatch.blocked = false })
       pending[1].release(); await pending[1].done; await ready()
       const known = cutoff.records.filter((r) => (r.home === 'Arsenal' || r.away === 'Arsenal') && r.result).length
-      await page.getByText(new RegExp(`${known} results known by 2026-09-20`)).waitFor()
+      await page.getByText(new RegExp(`${known} results known by ${earlier}`)).waitFor()
       await capture('cutoff')
       // Held men response after canonical women preference cannot paint men data.
       phase = 'held-gender'; navigation = 'held-gender'
