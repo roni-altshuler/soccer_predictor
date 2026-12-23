@@ -1,0 +1,46 @@
+name: Refresh season explorer
+
+on:
+  schedule:
+    - cron: '20 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: season-explorer
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy scikit-learn httpx
+      - name: Download the released match history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download models-latest --pattern warehouse.sqlite.gz --dir "$RUNNER_TEMP"
+          gunzip "$RUNNER_TEMP/warehouse.sqlite.gz"
+      - name: Refresh schedules and backtest
+        run: |
+          python -m backend.scripts.build_explorer --refresh --feeds "$RUNNER_TEMP/feeds" --database "$RUNNER_TEMP/warehouse.sqlite"
+          python -m unittest backend.tests.test_explorer
+      - name: Publish verified archive
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add backend/data/explorer
+          git diff --cached --quiet && exit 0
+          git commit -m 'chore: update season explorer [automated]'
+          git pull --rebase origin main
+          git push origin HEAD:main

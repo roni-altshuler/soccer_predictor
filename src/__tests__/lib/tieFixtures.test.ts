@@ -95,8 +95,16 @@ describe('resolveTie', () => {
     // saying so — and a second leg lands up to three weeks after the first.
     mockEvents([ev('1', '2026-04-08', 'Arsenal', 'Real Madrid')])
     await resolveTie(TIE)
-    expect(urls[0]).toContain('dates=20260407-20260429')
+    expect(urls[0]).toContain('dates=202604&')
     expect(urls[0]).toContain('limit=')
+  })
+
+  it('joins both months across a year boundary, dropping duplicates and unrelated dates', async () => {
+    mockEvents(['2026-12-08', '2026-12-26', '2027-01-07', '2027-01-28'].map(
+      (day, i) => ev(String(i), day, 'Arsenal', 'Real Madrid')))
+    expect(await resolveTie({ ...TIE, kickoff: '2026-12-26', twoLegged: true }))
+      .toEqual({ eventIds: ['1', '2'], how: 'both-names' })
+    expect(urls.map(url => new URL(url).searchParams.get('dates'))).toEqual(['202612', '202701'])
   })
 
   it('survives a differing spelling when the date leaves one candidate', async () => {

@@ -139,13 +139,15 @@ export default function MatchDetailPage() {
   }, [])
 
   useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
     const fetchMatchDetails = async () => {
       try {
         // Server-side proxy: avoids CORS and falls back between providers.
         const baseUrl = `/api/match/${matchId}${leagueId ? `?league=${leagueId}` : ''}`
         const sep = baseUrl.includes('?') ? '&' : '?'
         const url = `${baseUrl}${sep}gender=${genderParam}`
-        const res = await fetch(url, { cache: 'no-store' })
+        const res = await fetch(url, { cache: 'no-store', signal })
 
         if (!res.ok) {
           console.error('Match not found:', res.status)
@@ -243,11 +245,14 @@ export default function MatchDetailPage() {
           commentary: data.commentary || [],
         }
 
-        // Try to fetch standings for team positions
-        if (data.leagueId) {
+        if (signal.aborted) return
+        setMatch({ ...matchDetails })
+        setLoading(false)
+        // Today's standings would be misleading on historical match pages.
+        if (data.leagueId && data.status !== 'finished') {
           try {
             const standingsRes = await fetch(
-              `${ESPN_V2}/${data.leagueId}/standings`
+              `${ESPN_V2}/${data.leagueId}/standings`, { signal }
             )
             if (standingsRes.ok) {
               const standingsData = await standingsRes.json()
@@ -332,18 +337,20 @@ export default function MatchDetailPage() {
           }
         }
 
-        setMatch(matchDetails)
+        if (!signal.aborted) setMatch(matchDetails)
       } catch (e) {
+        if (signal.aborted) return
         console.error('Error fetching match details:', e)
         setMatch(null)
       } finally {
-        setLoading(false)
+        if (!signal.aborted) setLoading(false)
       }
     }
 
     if (matchId) {
       fetchMatchDetails()
     }
+    return () => controller.abort()
   }, [matchId, leagueId, refreshKey, genderParam]) // refreshKey triggers refetch when incremented
 
   // Live polling — refresh the payload every 30s while the match is in
@@ -397,7 +404,7 @@ export default function MatchDetailPage() {
 
   // Additional derived state (isLive, isHalftime and isFinished already computed above before hooks)
   const isScheduled = match.status.toLowerCase().includes('scheduled') || match.status.toLowerCase().includes('pre')
-  const activeTab: DetailTab = normalizeDetailTab(requestedTab)
+  const activeTab: DetailTab = !requestedTab && isFinished ? 'stats' : normalizeDetailTab(requestedTab)
 
   const trackTeam = (teamName: string) => {
     const normalized = normalizeTeamName(teamName)
@@ -455,7 +462,10 @@ export default function MatchDetailPage() {
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back</span>
           </button>
-          <span className="ml-3 text-xs text-[var(--text-tertiary)]">Match details</span>
+          {match.leagueId && match.card && <Link prefetch={false} className="ml-3 text-xs font-semibold text-[var(--accent-info)] hover:underline"
+            href={'/explore?competition=' + encodeURIComponent(match.leagueId) + '&match=' + encodeURIComponent(matchId)}>
+            Season explorer →
+          </Link>}
           <h1 className="sr-only">{match.home_team} vs {match.away_team}</h1>
 
           {/* Follow buttons — one quiet row */}
@@ -518,7 +528,7 @@ export default function MatchDetailPage() {
               // The recorded forecast first: it is the one that was written
               // down before kickoff and can be scored. The live prediction is
               // the fallback, and makes neither claim.
-              match.recorded ? (
+              match.recorded?.beforeKickoff === true ? (
                 <RecordedForecastPanel
                   recorded={match.recorded}
                   homeName={match.home_team}

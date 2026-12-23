@@ -57,6 +57,9 @@ export default async function LeaguePage({ params }: LeaguePageParams) {
           Compare clubs · Season snapshot
         </Link>
         <Link href={`/leagues/${leagueId}/evidence`} prefetch={false} className="mb-3 ml-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--card-bg)] px-4 text-sm font-semibold text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-info)]">Explore match evidence</Link>
+        <Link href={'/explore?competition=' + encodeURIComponent(leagueId)} prefetch={false} className="mb-3 ml-2 inline-flex min-h-11 items-center rounded-lg border border-[var(--border-color)] bg-[var(--card-bg)] px-4 text-sm font-semibold">
+          Season explorer
+        </Link>
         <LeagueTrackRecord leagueId={leagueId} />
         <ScheduleRefreshNotice competitionId={leagueId} />
       </div>

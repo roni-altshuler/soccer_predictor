@@ -35,6 +35,11 @@ import { normTeam } from '@/lib/normTeam'
 export const ESPN_SLUG: Record<string, string> = {
   'uefa.conference': 'uefa.europa.conf',
   'afc.asian': 'afc.asian.cup',
+  'eng.1.w': 'eng.w.1',
+  'usa.1.w': 'usa.nwsl',
+  'uefa.champions.w': 'uefa.wchampions',
+  'uefa.euro.w': 'uefa.weuro',
+  'fifa.world.w': 'fifa.wwc',
 }
 
 export const espnSlug = (competitionId: string): string =>
@@ -82,7 +87,15 @@ async function scoreboard(
   from: string,
   to: string,
 ): Promise<ScoreboardEvent[]> {
-  const url = `${ESPN_SITE}/${slug}/scoreboard?dates=${compact(from)}-${compact(to)}&limit=400`
+  // This 23-day window spans at most two calendar months. ESPN rejects
+  // range strings on some hosts. A UTC event can appear in either month.
+  const months = [...new Set([from, to].map(day => compact(day).slice(0, 6)))]
+  const events = (await Promise.all(months.map(month => monthEvents(slug, month)))).flat()
+  return [...new Map(events.filter(e => e.date >= from && e.date <= to).map(e => [e.id, e])).values()]
+}
+
+async function monthEvents(slug: string, month: string): Promise<ScoreboardEvent[]> {
+  const url = `${ESPN_SITE}/${slug}/scoreboard?dates=${month}&limit=400`
   const res = await fetch(url, {
     headers: ESPN_SERVER_HEADERS,
     next: { revalidate: 900 },
@@ -323,7 +336,10 @@ export async function matchCard(
   const res = await fetch(url, { headers: ESPN_SERVER_HEADERS, cache: 'no-store' })
   if (!res.ok) return null
   const d = (await res.json()) as EspnSummary
+  return cardFromSummary(d, eventId)
+}
 
+export function cardFromSummary(d: EspnSummary, eventId: string): MatchCard | null {
   const comp = d.header?.competitions?.[0]
   const competitors = comp?.competitors ?? []
   const side = (which: 'home' | 'away'): CardSide | null => {
@@ -409,13 +425,19 @@ export async function matchCard(
     const h = statBy(boxHome, name)
     const a = statBy(boxAway, name)
     if (!h?.displayValue || !a?.displayValue) return null
+    const format = (value: string) => {
+      if (!Number.isFinite(Number(value))) return value
+      if (name === 'possessionPct') return value + '%'
+      if (name === 'passPct') return (Number(value) <= 1 ? Math.round(Number(value) * 100) : value) + '%'
+      return value
+    }
     return {
       name,
       label: h.label ?? name,
-      home: h.displayValue,
-      away: a.displayValue,
-      homeValue: numeric(h.displayValue),
-      awayValue: numeric(a.displayValue),
+      home: format(h.displayValue),
+      away: format(a.displayValue),
+      homeValue: numeric(format(h.displayValue)),
+      awayValue: numeric(format(a.displayValue)),
     }
   }).filter((r): r is StatRow => r !== null)
 

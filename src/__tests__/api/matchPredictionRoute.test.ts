@@ -6,7 +6,6 @@ import type { MatchDetails } from '@/components/match/detail/types'
 
 // Exercise the actual HTTP route and its backend normalization. ESPN and
 // model wire responses are test fixtures; /api/match is never mocked here.
-jest.mock('@/lib/server/tieFixtures', () => ({ matchCard: jest.fn().mockResolvedValue(null) }))
 jest.mock('@/lib/server/recordedForecast', () => ({ recordedForecast: jest.fn().mockResolvedValue(null) }))
 const originalFetch = global.fetch
 const unified = { home_team: 'Home club', away_team: 'Away club', outcome: { home_win: 0.6, draw: 0.25, away_win: 0.15 } }
@@ -37,6 +36,22 @@ async function request() {
 afterEach(() => { global.fetch = originalFetch; jest.restoreAllMocks() })
 
 describe('GET /api/match/[id] prediction evidence boundary', () => {
+  it('builds the final card and meetings from one response without a post-match model call', async () => {
+    const game = fixture.header.competitions[0]
+    global.fetch = jest.fn(() => respond({
+      header: { ...fixture.header, competitions: [{ ...game, status: { type: {
+        state: 'post', completed: true, name: 'STATUS_FINAL_AET',
+      } } }] },
+      seasonseries: [{ type: 'head-to-head', events: [{ id: '100', date: '2026-03-01',
+        competitors: game.competitors.map((c, i) => ({ ...c, score: String(i) })) }] }],
+    })) as unknown as typeof fetch
+    const match = await request()
+    expect(match.status).toBe('finished')
+    expect(match.card?.state).toBe('post')
+    expect(match.h2h?.awayWins).toBe(1)
+    expect(match.prediction).toBeUndefined()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
   it.each([
     { ...unified },
     { ...unified, confidence: { overall: null }, most_likely_score: null, goals: { total_expected_goals: null, home_expected_goals: null, away_expected_goals: null, over_2_5: null, btts_yes: null } },

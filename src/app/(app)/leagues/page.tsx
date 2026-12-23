@@ -167,6 +167,9 @@ export default async function LeaguesPage() {
       </header>
 
       <ScheduleRefreshNotice />
+      <Link href="/explore" prefetch={false} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent-info)] hover:underline">
+        Browse all leagues and past seasons <ArrowRight size={16} />
+      </Link>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {leagues.map((league) => (
           <li key={league.competitionId}>

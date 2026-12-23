@@ -8,7 +8,7 @@ import {
   CalendarRange,
   Swords,
   FlaskConical,
-  TrendingUp,
+  Compass,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -31,10 +31,10 @@ type Item = {
 // already reach directly.
 const ITEMS: Item[] = [
   { href: '/', label: 'Matchday', icon: Activity },
+  { href: '/explore', label: 'Explore', icon: Compass },
   { href: '/leagues', label: 'Leagues', icon: CalendarRange },
   { href: '/tournaments', label: 'Cups', icon: Swords },
   { href: '/lab', label: 'Lab', icon: FlaskConical },
-  { href: '/accuracy', label: 'Record', icon: TrendingUp },
 ]
 
 function isActive(pathname: string, href: string) {

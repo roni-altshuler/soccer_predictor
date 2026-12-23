@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+
+const base = process.env.BASE_URL ?? 'http://127.0.0.1:3156'
+const browser = await chromium.launch({ args: ['--no-sandbox'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(90000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', msg => {
+    if (msg.type() === 'error' && /hydrat|server rendered|Minified React/.test(msg.text())) errors.push(msg.text())
+  })
+  const visit = async query => {
+    const response = await page.goto(base + '/explore?' + query, { waitUntil: 'domcontentloaded' })
+    assert.equal(response.status(), 200)
+    await page.locator('article:visible').first().waitFor()
+    await page.waitForTimeout(500)
+  }
+  const button = name => page.getByRole('button', { name }).first()
+  const noOverflow = async () => assert.equal(await page.evaluate(() =>
+    document.documentElement.scrollWidth <= innerWidth + 1), true, page.url())
+  await visit('competition=fifa.world&season=2022&match=633850')
+  const article = page.locator('article:visible').first()
+  await article.getByText('3–3', { exact: true }).waitFor()
+  await article.getByText('4–2', { exact: true }).waitFor()
+  await button(/Messi/).click()
+  await article.getByText('1–0', { exact: true }).waitFor()
+  await button('Full time').click()
+  await button('Follow the season of Argentina').click()
+  assert.equal(await page.getByLabel('Team journey', { exact: true }).inputValue(), 'Argentina')
+  assert.equal(new URL(page.url()).searchParams.get('team'), 'Argentina')
+  await button('Knockout').click()
+  await noOverflow()
+  console.log('World Cup replay, shootout, team and round filters passed')
+  await page.setViewportSize({ width: 390, height: 850 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await visit('competition=usa.1&season=2026&view=knockout&team=Vancouver+Whitecaps')
+  await article.getByText('1–0', { exact: true }).waitFor()
+  await button(/Choose match/).click()
+  await button(/Close matches/).click()
+  await button('Next in list').click()
+  assert.notEqual(new URL(page.url()).searchParams.get('match'), '401938809')
+  await noOverflow()
+  console.log('Mobile playoff navigation passed')
+  await page.getByLabel('Season', { exact: true }).selectOption('2027')
+  await page.waitForURL(/season=2027/)
+  await article.getByText('Pre-match forecast').waitFor()
+  await article.getByRole('button', { name: /Draw/ }).click()
+  await article.getByText(/your pick a/).waitFor()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await noOverflow()
+  await page.goBack({ waitUntil: 'domcontentloaded' })
+  await page.waitForURL(/season=2026/)
+  await page.waitForFunction(() => document.querySelector('select[aria-label="Season"]')?.value === '2026')
+  assert.equal(await page.getByLabel('Season', { exact: true }).inputValue(), '2026')
+  console.log('Season switching, forecast selection and browser back passed')
+  await visit('competition=eng.1&season=2024')
+  assert.equal(await page.locator('select[aria-label="Team journey"] option').count(), 21)
+  await noOverflow()
+  assert.deepEqual(errors, [])
+  console.log('Historical edition, width and hydration checks passed')
+} finally {
+  await browser.close()
+}

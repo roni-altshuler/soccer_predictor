@@ -1,6 +1,8 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import { CalendarDays } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 
 import { cn } from '@/lib/utils'
 import { springSnappy } from '@/lib/motion'
@@ -26,6 +28,12 @@ export interface DateStripProps {
 
 export function DateStrip({ dateOptions, selectedDate, onSelectDate, className }: DateStripProps) {
   const reduceMotion = useReducedMotion()
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = strip.current
+    const active = row?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+    if (row && active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.clientWidth) / 2
+  }, [selectedDate])
   return (
     <div
       className={cn(
@@ -33,8 +41,9 @@ export function DateStrip({ dateOptions, selectedDate, onSelectDate, className }
         className
       )}
     >
-      <div
-        className="mx-auto flex w-full max-w-6xl items-stretch overflow-x-auto px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      <div className="mx-auto flex w-full max-w-6xl">
+      <div ref={strip}
+        className="relative flex min-w-0 flex-1 items-stretch overflow-x-auto px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="group"
         aria-label="Select date"
       >
@@ -64,6 +73,15 @@ export function DateStrip({ dateOptions, selectedDate, onSelectDate, className }
             </button>
           )
         })}
+      </div>
+      <label className="relative grid w-12 shrink-0 place-items-center border-l border-[var(--border-color)] focus-within:outline">
+        <CalendarDays size={18} aria-hidden />
+        <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="date" aria-label="Go to date"
+          value={selectedDate} onClick={e => {
+            try { e.currentTarget.showPicker?.() } catch { /* Native input still works in embedded views. */ }
+          }}
+          onChange={e => e.target.value && onSelectDate(e.target.value)} />
+      </label>
       </div>
     </div>
   )

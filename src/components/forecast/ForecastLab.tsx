@@ -139,6 +139,14 @@ export function ForecastLab({ initialData, initialFixture }: { initialData: LabD
                 <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"><LeagueMark league={fixture.competition_id} size="xs" />{getLeagueAccent(fixture.competition_id).displayName}<span aria-hidden>·</span><time dateTime={fixture.date}>{dayLabel(fixture.date)}</time></div>
                 <button onClick={share} className="flex min-h-11 items-center gap-2 text-xs text-[var(--text-secondary)]"><Share2 size={14} aria-hidden />Share match</button>
               </div>
+              <div className="flex flex-wrap items-center gap-x-3 px-4 text-xs text-[var(--text-secondary)] sm:px-6">
+                {fixture.explorerId && fixture.date !== fixture.sourceDate && <span>Rescheduled from {dayLabel(fixture.sourceDate!)}</span>}
+                {!fixture.explorerId && <span>Forecast schedule · Date unconfirmed</span>}
+                <Link prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-info)]"
+                  href={'/explore?competition=' + fixture.competition_id + '&season=' + fixture.season + '&view=fixtures' + (fixture.explorerId ? '&match=' + fixture.explorerId : '')}>
+                  Explore the season →
+                </Link>
+              </div>
               <div className="px-4 py-6 sm:px-8 sm:py-8">
                 <div className="grid grid-cols-[minmax(0,1fr)_36px_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_60px_minmax(0,1fr)]">
                   {[fixture.home, fixture.away].map((team, i) => <div key={`${fixture.fixture_uid}:${team}`} className={cn('flex min-w-0 flex-col items-center text-center', i === 1 && 'col-start-3 row-start-1')}><TeamCrest team={team} competitionId={fixture.competition_id} size="lg" className="!h-14 !w-14 !text-lg sm:!h-16 sm:!w-16" /><span className="mt-3 text-[9px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">{i === 0 ? 'Home' : 'Away'}</span><h2 className="mt-1 text-base font-bold leading-tight text-[var(--text-primary)] sm:text-2xl">{team}</h2><FollowTeamButton teamName={team} league={getLeagueAccent(fixture.competition_id).displayName} className="mt-3" /></div>)}

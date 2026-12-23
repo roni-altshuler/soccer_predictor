@@ -206,22 +206,19 @@ def parse_event(event: dict, competition_id: str, resolver: TeamResolver,
 
 
 def fetch_year(client: httpx.Client, slug: str, year: int) -> List[dict]:
-    """Quarterly windows. A whole year in one call silently truncates at the
-    server's cap for a busy competition, and a truncated season looks exactly
-    like a short one."""
+    """Use calendar months. The feed can reject explicit date ranges."""
     events: Dict[str, dict] = {}
-    windows = [(f"{year}0101", f"{year}0331"), (f"{year}0401", f"{year}0630"),
-               (f"{year}0701", f"{year}0930"), (f"{year}1001", f"{year}1231")]
-    for start, end in windows:
+    for month in range(1, 13):
+        window = f"{year}{month:02d}"
         try:
             r = client.get(f"{ESPN}/{slug}/scoreboard",
-                           params={"dates": f"{start}-{end}", "limit": 500})
+                           params={"dates": window, "limit": 500})
             r.raise_for_status()
             for ev in r.json().get("events") or []:
                 if ev.get("id"):
                     events[str(ev["id"])] = ev
         except Exception as exc:  # noqa: BLE001
-            logger.debug("  %s %s-%s failed: %s", slug, start, end, exc)
+            logger.warning("  %s %s failed: %s", slug, window, exc)
         time.sleep(0.2)
     return list(events.values())
 

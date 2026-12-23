@@ -15,6 +15,7 @@ import { useTeamWatchlist } from '@/hooks/useTeamWatchlist'
 import { DateStrip, type DateOption } from '@/components/match/DateStrip'
 import { ClubHouse, MatchdaySpotlight, fixtureHref } from '@/components/match/MatchdaySpotlight'
 import { LeagueSection } from '@/components/match/LeagueSection'
+import { SeasonHighlights } from '@/components/match/SeasonHighlights'
 import { MatchdayUrlSync } from '@/components/match/MatchdayUrlSync'
 import { LeagueMark } from '@/components/primitives/LeagueMark'
 import { MatchCardSkeleton } from '@/components/skeletons'
@@ -151,7 +152,7 @@ export default function Home() {
   const visible = scoped.filter((m) => tab === 'all' || (tab === 'finished' ? completed.includes(m) : tab === 'live' ? live.includes(m) : upcoming.includes(m)))
   const grouped = groupMatchesByLeague(visible)
   const leagueNames = Object.keys(grouped).sort((a, b) => leaguePriority(a) - leaguePriority(b) || a.localeCompare(b))
-  const spotlight = [...scoped].filter((m) => m.id).sort((a, b) => {
+  const spotlight = visible.filter((m) => m.id).sort((a, b) => {
     const rank = (m: DayMatch) => live.includes(m) ? 0 : upcoming.includes(m) ? 1 : 2
     return rank(a) - rank(b) || Number(followed(b)) - Number(followed(a)) || leaguePriority(a.league) - leaguePriority(b.league) || (a.time ?? '').localeCompare(b.time ?? '')
   }).slice(0, 5)
@@ -169,7 +170,9 @@ export default function Home() {
           <div>
             <p className="mb-1 text-[10px] uppercase tracking-[0.18em] text-[var(--text-tertiary)]">{dateTitle}</p>
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">Matchday</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Find your fixture. Explore the forecast.</p>
+            <Link href="/explore" prefetch={false} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent-info)] hover:underline">
+              Explore seasons, results and predictions <ArrowUpRight size={16} />
+            </Link>
           </div>
           {data && <p className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
             {live.length > 0 && <><span className="h-2 w-2 rounded-full bg-[var(--accent-loss)]" aria-hidden /><span className="text-[var(--live-text)]">{live.length} live</span><span aria-hidden> / </span></>}
@@ -216,6 +219,7 @@ export default function Home() {
           <ClubHouse matches={spotlight} />
         </div>}
 
+        <SeasonHighlights />
         <Link href="/lab" className="mt-6 flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 transition-colors hover:bg-[var(--card-hover)]">
           <span><span className="text-xs text-[var(--text-secondary)]">Keep exploring</span><span className="mt-1 block text-lg font-bold text-[var(--text-primary)]">Open the Forecast Lab</span><span className="mt-1 block text-xs text-[var(--text-secondary)]">Explore scorelines, test an outcome and discover the points at stake.</span></span><ArrowUpRight className="h-5 w-5 shrink-0 text-[var(--accent-info)]" aria-hidden />
         </Link>

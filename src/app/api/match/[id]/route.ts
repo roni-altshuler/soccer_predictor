@@ -3,7 +3,7 @@ import { computeLiveWinProbability, type LiveWinProbabilityResult } from '@/lib/
 import { normalizeBackendMatchPrediction, normalizeUnifiedMatchPrediction, type MatchPredictionData as PredictionData } from '@/lib/server/matchPrediction'
 import { ESPN_SITE } from '@/lib/espnHost'
 import { recordedForecast, type RecordedForecast } from '@/lib/server/recordedForecast'
-import { matchCard, type MatchCard } from '@/lib/server/tieFixtures'
+import { cardFromSummary, ESPN_SLUG, espnSlug, type MatchCard } from '@/lib/server/tieFixtures'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -42,7 +42,7 @@ function teamNamesMatch(a: string, b: string): boolean {
 
 function resolveLeagueIdFromESPN(leagueData: { slug?: string; abbreviation?: string; name?: string } | undefined, fallback: string): string {
   const slug = String(leagueData?.slug || '').toLowerCase()
-  if (LEAGUE_ENDPOINTS.includes(slug)) return slug
+  if (slug) return Object.keys(ESPN_SLUG).find(id => ESPN_SLUG[id] === slug) ?? slug
 
   const abbr = String(leagueData?.abbreviation || '').toLowerCase().replace(/[^a-z0-9]/g, '')
   if (abbr && ESPN_LEAGUE_ABBREVIATION_MAP[abbr]) {
@@ -330,7 +330,7 @@ async function fetchFromESPN(matchId: string, leagueId?: string): Promise<MatchD
   
   for (const league of leaguesToTry) {
     try {
-      const res = await fetch(`${ESPN_SITE}/${league}/summary?event=${matchId}`, {
+      const res = await fetch(`${ESPN_SITE}/${espnSlug(league)}/summary?event=${matchId}`, {
         headers: {
           'Accept': 'application/json',
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -361,7 +361,7 @@ async function fetchFromESPN(matchId: string, leagueId?: string): Promise<MatchD
       // STATUS_FINAL_AET / STATUS_FINAL_PEN cover knockout matches decided
       // after extra time or penalties — without them, finished World Cup
       // knockout games rendered as "scheduled" with no score.
-      if (statusType.startsWith('STATUS_FINAL') || statusType === 'STATUS_FULL_TIME') {
+      if (competition.status?.type?.completed || statusType.startsWith('STATUS_FINAL') || statusType === 'STATUS_FULL_TIME') {
         status = 'finished'
       } else if (statusType === 'STATUS_IN_PROGRESS' || statusType === 'STATUS_HALFTIME' ||
                  statusType === 'STATUS_FIRST_HALF' || statusType === 'STATUS_SECOND_HALF' ||
@@ -588,6 +588,7 @@ async function fetchFromESPN(matchId: string, leagueId?: string): Promise<MatchD
         id: matchId,
         source: 'espn',
         sourceDetail: 'ESPN soccer summary endpoint',
+        card: cardFromSummary(data, matchId),
         generatedAt: new Date().toISOString(),
         home_team: homeTeam.team?.displayName || homeTeam.team?.name || '',
         away_team: awayTeam.team?.displayName || awayTeam.team?.name || '',
@@ -1074,125 +1075,23 @@ async function fetchBackendPrediction(homeTeam: string, awayTeam: string, league
   }
 }
 
-// Fetch only real H2H data from ESPN scoreboards.
-async function fetchH2H(homeTeam: string, awayTeam: string, leagueId?: string): Promise<H2HData | null> {
-  try {
-    const extraLeagues = ['uefa.champions', 'uefa.europa']
-    const leagues = Array.from(
-      new Set(
-        leagueId
-          ? [leagueId, ...extraLeagues]
-          : LEAGUE_ENDPOINTS
-      )
-    )
-
-    const now = new Date()
-    const formatDate = (date: Date) =>
-      `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
-
-    const seenIds = new Set<string>()
-    const matches: H2HMatch[] = []
-
-    for (const league of leagues) {
-      try {
-        for (let yearOffset = 0; yearOffset < 3; yearOffset++) {
-          const chunkEnd = new Date(now)
-          chunkEnd.setFullYear(chunkEnd.getFullYear() - yearOffset)
-          const chunkStart = new Date(chunkEnd)
-          chunkStart.setFullYear(chunkStart.getFullYear() - 1)
-
-          const res = await fetch(
-            `${ESPN_SITE}/${league}/scoreboard?dates=${formatDate(chunkStart)}-${formatDate(chunkEnd)}&limit=300`,
-            {
-              headers: {
-                Accept: 'application/json',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-              },
-              next: { revalidate: 3600 },
-            }
-          )
-          if (!res.ok) continue
-
-          const data = await res.json()
-          for (const event of data.events || []) {
-            const competition = event.competitions?.[0]
-            if (!competition) continue
-
-            const statusType = competition.status?.type?.name || ''
-            if (!statusType.includes('FINAL') && !statusType.includes('FULL_TIME')) continue
-
-            const home = competition.competitors?.find((c: { homeAway?: string }) => c.homeAway === 'home')
-            const away = competition.competitors?.find((c: { homeAway?: string }) => c.homeAway === 'away')
-            if (!home || !away) continue
-
-            const hName = home.team?.displayName || home.team?.name || ''
-            const aName = away.team?.displayName || away.team?.name || ''
-
-            const isDirectMatch =
-              (teamNamesMatch(hName, homeTeam) && teamNamesMatch(aName, awayTeam)) ||
-              (teamNamesMatch(hName, awayTeam) && teamNamesMatch(aName, homeTeam))
-
-            if (!isDirectMatch) continue
-
-            const eventId = String(event.id || `${event.date}-${hName}-${aName}`)
-            if (seenIds.has(eventId)) continue
-            seenIds.add(eventId)
-
-            matches.push({
-              date: event.date || '',
-              homeTeam: hName,
-              awayTeam: aName,
-              homeScore: parseInt(home.score || '0', 10),
-              awayScore: parseInt(away.score || '0', 10),
-              competition: league,
-            })
-          }
-        }
-      } catch {
-        continue
-      }
-    }
-
-    if (matches.length === 0) {
-      return null
-    }
-
-    const sortedMatches = matches.sort((a, b) => b.date.localeCompare(a.date))
-    let homeWins = 0
-    let awayWins = 0
-    let draws = 0
-    let homeGoals = 0
-    let awayGoals = 0
-
-    for (const m of sortedMatches) {
-      const homeIsReferenceHome = teamNamesMatch(m.homeTeam, homeTeam)
-      homeGoals += homeIsReferenceHome ? m.homeScore : m.awayScore
-      awayGoals += homeIsReferenceHome ? m.awayScore : m.homeScore
-      if (m.homeScore === m.awayScore) {
-        draws += 1
-        continue
-      }
-      if (homeIsReferenceHome) {
-        if (m.homeScore > m.awayScore) homeWins += 1
-        else awayWins += 1
-      } else {
-        if (m.homeScore > m.awayScore) awayWins += 1
-        else homeWins += 1
-      }
-    }
-
-    return {
-      homeWins,
-      draws,
-      awayWins,
-      homeGoals,
-      awayGoals,
-      recentMatches: sortedMatches.slice(0, 8),
-    }
-  } catch (e) {
-    console.error('H2H fetch failed:', e)
-    return null
+// The summary already includes meetings. Count from the current home team's
+// perspective and keep later results out of historical match reviews.
+function meetingStats(match: MatchDetailsResponse): H2HData {
+  const data: H2HData = { homeWins: 0, draws: 0, awayWins: 0, recentMatches: [] }
+  for (const m of match.card?.headToHead?.meetings ?? []) {
+    if (m.id === match.id || !m.date || m.date >= match.date.slice(0, 10) ||
+      !/^\d+$/.test(m.home.score ?? '') || !/^\d+$/.test(m.away.score ?? '')) continue
+    const forward = m.home.name === match.home_team && m.away.name === match.away_team
+    if (!forward && !(m.away.name === match.home_team && m.home.name === match.away_team)) continue
+    const homeScore = Number(m.home.score), awayScore = Number(m.away.score)
+    const [a, b] = forward ? [homeScore, awayScore] : [awayScore, homeScore]
+    data.homeGoals = (data.homeGoals ?? 0) + a
+    data.awayGoals = (data.awayGoals ?? 0) + b
+    data[a === b ? 'draws' : a > b ? 'homeWins' : 'awayWins']++
+    data.recentMatches.push({ date: m.date, homeTeam: m.home.name, awayTeam: m.away.name, homeScore, awayScore, competition: m.competition ?? undefined })
   }
+  return data
 }
 
 export async function GET(
@@ -1222,47 +1121,17 @@ export async function GET(
     )
   }
   
-  // Fetch additional data: H2H and predictions. The v1 unified endpoint is
-  // tried first (it can explain its pick via `explain=true`); the legacy
-  // POST endpoint remains the fallback.
-  const gender: 'M' | 'F' = request.nextUrl.searchParams.get('gender') === 'F' ? 'F' : 'M'
-  const [h2h, unifiedPrediction] = await Promise.all([
-    fetchH2H(matchData.home_team, matchData.away_team, matchData.leagueId),
-    fetchUnifiedV1Prediction(matchId, matchData.home_team, matchData.away_team, gender),
+  const gender = request.nextUrl.searchParams.get('gender') === 'F' || matchData.leagueId?.endsWith('.w') ? 'F' : 'M'
+  const { home_team: home, away_team: away } = matchData
+  const [recorded, backendPrediction] = await Promise.all([
+    matchData.source === 'espn' ? recordedForecast(matchId, matchData.date) : null,
+    matchData.status === 'finished' ? null :
+      fetchUnifiedV1Prediction(matchId, home, away, gender)
+        .then(prediction => prediction ?? fetchBackendPrediction(home, away, matchData.leagueId)),
   ])
-  const backendPrediction =
-    unifiedPrediction ??
-    (await fetchBackendPrediction(matchData.home_team, matchData.away_team, matchData.leagueId))
-
-  // The SAME card `/season/fixture` and `/tournaments/tie` render, built by the
-  // same function from the same ESPN summary. This page reached the match
-  // through an id in its URL, so it skips the name-and-date join those two
-  // need — competition and event are already known. Best-effort: an unreachable
-  // ESPN costs the card, never the rest of the response.
-  let card: MatchCard | null = null
-  if (matchData.leagueId) {
-    try {
-      card = await matchCard(matchData.leagueId, matchId)
-    } catch {
-      card = null
-    }
-  }
-  matchData.card = card
-  // What we said about this fixture before it was played, from the durable
-  // record. Keyed on the ESPN event id, and compared against the card's own
-  // kickoff so the panel can prove the ordering rather than assert it.
-  matchData.recorded = await recordedForecast(matchId, card?.date ?? matchData.date ?? null)
-
-  // Add H2H and prediction to response
-  matchData.h2h = h2h || {
-    homeWins: 0,
-    draws: 0,
-    awayWins: 0,
-    recentMatches: []
-  }
-  if (backendPrediction) {
-    matchData.prediction = backendPrediction
-  }
+  matchData.recorded = recorded
+  matchData.h2h = meetingStats(matchData)
+  if (backendPrediction) matchData.prediction = backendPrediction
   matchData.liveWinProbability = computeLiveWinProbability({
     status: matchData.status,
     minute: matchData.minute,

@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   CalendarRange,
+  Compass,
   FlaskConical,
   Info,
   Swords,
@@ -50,7 +51,10 @@ type NavGroup = {
 const GROUPS: NavGroup[] = [
   {
     title: 'Watch',
-    items: [{ href: '/', label: 'Matchday', icon: Activity }],
+    items: [
+      { href: '/', label: 'Matchday', icon: Activity },
+      { href: '/explore', label: 'Explore', icon: Compass },
+    ],
   },
   {
     title: 'Forecast',

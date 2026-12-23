@@ -51,6 +51,7 @@ interface Row {
   points?: number | null
   p_title?: number | null
   p_top_cut?: number | null
+  p_qualify?: number | null
   p_relegated?: number | null
 }
 
@@ -78,7 +79,7 @@ export interface Movement {
 
 let cache: { stamp: string; rows: Row[] } | null = null
 
-async function read(): Promise<Row[]> {
+export async function readProjectionHistory(): Promise<Row[]> {
   let stat
   try {
     stat = await fs.stat(FILE)
@@ -114,7 +115,7 @@ export async function projectionMovement(
   competitionId: string,
   { minDelta = 0.005, limit = 6 }: { minDelta?: number; limit?: number } = {},
 ): Promise<Movement | null> {
-  const rows = (await read()).filter((r) => r.competition_id === competitionId)
+  const rows = (await readProjectionHistory()).filter((r) => r.competition_id === competitionId)
   if (!rows.length) return null
 
   const stamps = [...new Set(rows.map((r) => r.generated_at).filter(Boolean))].sort() as string[]
@@ -185,7 +186,7 @@ export async function projectionMovement(
 
 /** Competitions that currently have something honest to show. */
 export async function competitionsWithMovement(): Promise<string[]> {
-  const rows = await read()
+  const rows = await readProjectionHistory()
   const ids = [...new Set(rows.map((r) => r.competition_id).filter(Boolean))] as string[]
   const out: string[] = []
   for (const id of ids) {

@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { exploreHref } from '@/lib/explorer'
 
 import { CompetitionSelect } from '@/components/forecast/CompetitionSelect'
 import { BracketBoard } from '@/components/tournament/BracketBoard'
@@ -155,11 +157,13 @@ function groupByCompetition(tournaments: TournamentForecast[]): Competition[] {
 export function TournamentPicker({
   tournaments,
   initialId,
+  initialSeason = null,
   className,
 }: {
   tournaments: TournamentForecast[]
   /** Which competition to open on — the card the reader clicked in the directory. */
   initialId?: string
+  initialSeason?: number | null
   className?: string
 }) {
   const comps = useMemo(() => groupByCompetition(tournaments), [tournaments])
@@ -169,7 +173,7 @@ export function TournamentPicker({
   )
   // Null means "whichever edition is current", so switching competition lands
   // on the live one rather than on whatever year happened to be chosen last.
-  const [season, setSeason] = useState<number | null>(null)
+  const [season, setSeason] = useState<number | null>(initialSeason)
 
   const competition = comps.find((c) => c.id === selectedId) ?? comps[0]
   const edition =
@@ -210,14 +214,23 @@ export function TournamentPicker({
         onChange={(id) => {
           setSelectedId(id)
           setSeason(null)
+          window.history.replaceState(null, '', '/tournaments?competition=' + encodeURIComponent(id))
         }}
       />
 
       <SeasonRow
         competition={competition}
         selected={edition.season}
-        onSelect={(s) => setSeason(s)}
+        onSelect={(s) => {
+          setSeason(s)
+          window.history.replaceState(null, '', '/tournaments?competition=' + encodeURIComponent(competition.id) + '&season=' + s)
+        }}
       />
+      {season && season !== edition.season && <p className="text-sm">Bracket unavailable for {season}. Showing {edition.season}.</p>}
+      <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent-info)] hover:underline"
+        prefetch={false} href={exploreHref({ competition: competition.id, season: String(edition.season) })}>
+        Explore fixtures, results and team journeys →
+      </Link>
 
       <Forecast tournament={edition} />
     </section>

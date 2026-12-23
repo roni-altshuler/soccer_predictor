@@ -1,6 +1,8 @@
 'use client'
 
 import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+import { exploreHref } from '@/lib/explorer'
 import { useCallback, useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/EmptyState'
@@ -28,6 +30,7 @@ export default function TournamentsPage() {
   const [forecasts, setForecasts] = useState<TournamentForecast[]>([])
   const [loading, setLoading] = useState(true)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [year, setYear] = useState<number | null>(null)
 
   // The open competition IS the URL — `?competition=<id>`. The first version
   // held it in component state only, which broke the two things a reader
@@ -37,8 +40,11 @@ export default function TournamentsPage() {
   // popstate walk it back. Read from `location` rather than `useSearchParams`
   // so the page needs no Suspense boundary to prerender.
   useEffect(() => {
-    const sync = () =>
-      setOpenId(new URLSearchParams(window.location.search).get('competition'))
+    const sync = () => {
+      const params = new URLSearchParams(window.location.search)
+      setOpenId(params.get('competition'))
+      setYear(Number(params.get('season')) || null)
+    }
     sync()
     window.addEventListener('popstate', sync)
     return () => window.removeEventListener('popstate', sync)
@@ -47,6 +53,7 @@ export default function TournamentsPage() {
   const openCompetition = useCallback((id: string) => {
     window.history.pushState(null, '', `/tournaments?competition=${encodeURIComponent(id)}`)
     setOpenId(id)
+    setYear(null)
   }, [])
 
   const closeCompetition = useCallback(() => {
@@ -97,6 +104,9 @@ export default function TournamentsPage() {
           ]}
         />
       </header>
+      <Link href="/explore?competition=fifa.world" prefetch={false} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent-info)] hover:underline">
+        Explore tournament results by season →
+      </Link>
 
       {loading ? (
         <div
@@ -104,15 +114,16 @@ export default function TournamentsPage() {
           role="status"
           aria-label="Loading tournaments"
         />
-      ) : !forecasts.length ? (
+      ) : !forecasts.length || (openId && !forecasts.some(t => t.competition_id === openId)) ? (
         <div className="mt-8">
           <EmptyState
-            title="No tournament forecast has been generated here"
-            description="It is a regenerable artifact, not shipped data. Run predict_tournaments to populate this page."
+            title={openId ? 'No bracket forecast available' : 'No tournament forecast has been generated here'}
+            description="Explore the tournament’s matches and results by season."
+            action={<Link href={exploreHref({ competition: openId || 'fifa.world', season: year ? String(year) : '' })}>Season explorer →</Link>}
           />
         </div>
       ) : openId ? (
-        <TournamentPicker key={openId} className="mt-6" tournaments={forecasts} initialId={openId} />
+        <TournamentPicker key={openId + String(year)} className="mt-6" tournaments={forecasts} initialId={openId} initialSeason={year} />
       ) : (
         <TournamentDirectory
           className="mt-6"

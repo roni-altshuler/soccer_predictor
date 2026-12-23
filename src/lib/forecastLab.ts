@@ -1,7 +1,7 @@
 import type { FixtureForecast } from '@/components/forecast/FixtureCard'
 import { isValidProbabilityTriple } from '@/lib/probabilityValidation'
 
-export type LabFixture = FixtureForecast & { fixture_uid: string }
+export type LabFixture = FixtureForecast & { fixture_uid: string; sourceDate?: string; explorerId?: string }
 export type LabData = {
   available: boolean
   fixtures: LabFixture[]
