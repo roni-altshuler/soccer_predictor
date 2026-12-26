@@ -155,3 +155,16 @@
   .trail button { width: 29px; }
   .form { font-size: 12px; }
 }
+
+.sheetPicker {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+  margin: 0 0 16px; color: var(--muted); font-size: 13px;
+}
+.sheetPicker select {
+  color: var(--text-primary); background: var(--card-bg); border: var(--line);
+  min-height: 44px; max-width: 100%; padding: 8px; border-radius: 10px;
+}
+.sheetPicker select:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.coverage { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+.sheetPicker a { color: var(--accent-info); font-weight: 600; text-decoration: underline; padding-block: 12px; }
+.sheetPicker a:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }

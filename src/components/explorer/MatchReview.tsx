@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { TeamCrest } from '@/components/primitives/TeamCrest'
 import { FlagBadge } from '@/components/primitives/FlagBadge'
 import { involves, stage, teamResult, undecided, type Competition, type Game, type Pair } from '@/lib/explorer'
+import type { MatchSheet } from '@/lib/dflMatchSheets'
+import { MatchSheetPanel } from './MatchSheetPanel'
 import s from './explorer.module.css'
 
 export function Badge({ game, competition, side, large = false }: {
@@ -94,11 +96,13 @@ export function ResultButton({ game, team, onSelect, active }: {
     onClick={() => onSelect(game)}>{result}</button>
 }
 
-export function MatchReview({ game, games, competition, onTeam, onSelect }: {
+export function MatchReview({ game, games, competition, sheets, teamFilter, onTeam, onSelect }: {
+  sheets: MatchSheet[]; teamFilter: string
   game: Game; games: Game[]; competition: Competition; onTeam: (team: string) => void; onSelect: (game: Game) => void
 }) {
   const [goal, setGoal] = useState<number>()
   const { score, goals, pens, aet } = game
+  const sheet = sheets.find(row => row.match === game.id)
   const shown = goal === undefined ? score : [0, 1].map(side => goals!.slice(0, goal + 1).filter(g => g[1] === side).length)
   const status = goal !== undefined ? goals![goal][0] : pens ? 'Penalties' : aet ? 'After extra time' : score ? 'Full time' : 'Kickoff · UTC'
   const team = (side: 0 | 1) => {
@@ -121,10 +125,12 @@ export function MatchReview({ game, games, competition, onTeam, onSelect }: {
         </div>
         {team(1)}
       </div>
-      {game.venue && <p><MapPin size={13} />{game.venue}</p>}
+      {game.venue && !sheet && <p><MapPin size={13} />{game.venue}</p>}
     </header>
-    {goals && <section className={s.block}>
-      <h3><CircleDot size={16} />Goal replay <button className={s.reset} onClick={() => setGoal(undefined)} aria-pressed={goal === undefined}>Full time</button></h3>
+    {sheet ? <MatchSheetPanel key={teamFilter} sheet={sheet} sheets={sheets} team={teamFilter} archiveShots={game.shots} />
+      : sheets.length > 0 && <p className={s.note}>No DFL lineup or coaching record in this sample for this match.</p>}
+    {goals && !sheet?.events && <section className={s.block}>
+      <h3><CircleDot size={16} />{sheet ? 'Archive goals · separate source' : 'Goal replay'} <button className={s.reset} onClick={() => setGoal(undefined)} aria-pressed={goal === undefined}>Full time</button></h3>
       <div className={s.goals}>{goals.map(([minute, side, player, kind], i) => (
         <button key={i} aria-pressed={goal === i} onClick={() => setGoal(goal === i ? undefined : i)}>
           <span>{side === 0 && (player || game.home)}{!side && kind && ' (' + kind + ')'}</span>
@@ -135,7 +141,7 @@ export function MatchReview({ game, games, competition, onTeam, onSelect }: {
     </section>}
     {score && (game.shots || game.possession || game.corners || game.target || game.fouls)
       ? <section className={s.block}>
-        <h3><ChartNoAxesColumn size={17} />Match stats <small>Full time</small></h3>
+        <h3><ChartNoAxesColumn size={17} />{sheet ? 'Archive match stats' : 'Match stats'} <small>Full time</small></h3>
         <Stat label="Possession" values={game.possession} suffix="%" />
         <Stat label="Shots" values={game.shots} />
         <Stat label="On target" values={game.target} />

@@ -1,0 +1,77 @@
+.panel {
+  container-type: inline-size;
+  border-top: var(--line);
+  padding: 18px clamp(16px, 3vw, 28px);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.heading, .coach, .panel h4 {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.heading h3 { font-size: 17px; font-weight: 700; }
+.heading span, .panel p, .panel footer, .panel h4 span, .events small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.panel p { margin: 5px 0; }
+.panel footer { margin-top: 12px; }
+.panel a { color: var(--accent-info); text-decoration: underline; text-underline-offset: 3px; }
+.panel :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+.panel details { margin-top: 12px; border-block: var(--line); }
+.panel summary { cursor: pointer; padding: 13px 0; font-weight: 600; }
+.panel :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
+.panel li { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+.panel .events { margin: 12px 0; }
+.events li { padding: 8px 0; border-top: var(--line); line-height: 1.35; font-weight: 600; }
+.events time { width: 3ch; color: var(--text-secondary); }
+.events small { display: block; font-weight: 400; }
+.events b { margin-inline-start: auto; padding: 5px 9px; border-radius: 6px; background: var(--tint); }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-block: 18px 12px; }
+.teams button {
+  border: var(--line);
+  font-size: 13px;
+  padding: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+/* Change foreground and background together so the selected state stays legible. */
+.panel :is(.teams, .period) button { transition: none; }
+.coach { margin-bottom: 12px; font-size: 13px; }
+.lineups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 12px; }
+.panel h4 { border-bottom: var(--line); padding-block: 8px; margin-bottom: 6px; font-weight: 700; }
+.shirt { min-width: 29px; padding: 4px 0; text-align: center; font-size: 12px; font-weight: 650; background: var(--tint); border-radius: 6px; }
+.captain { display: inline-block; font-size: 12px; margin-inline-start: 6px; color: var(--muted); }
+.panel table { margin-bottom: 10px; width: 100%; font-size: 13px; text-align: right; border-collapse: collapse; }
+.panel :is(td, th) { padding: 6px 0 6px 4px; border-bottom: var(--line); }
+.panel tbody th { font-weight: 500; }
+.panel th:first-child { text-align: left; padding-left: 0; }
+@container (max-width: 460px) {
+  .lineups { grid-template-columns: 1fr; }
+}
+.panel { scroll-margin-top: calc(var(--shell-topbar-h) + 16px); }
+.panel:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -3px; }
+.panel .shots + details { border-top: 0; margin-top: 0; }
+.shots .notice { border-left: 3px solid var(--accent-primary); padding-left: 10px; color: var(--text-primary); margin: 12px 0; }
+.shots label { display: flex; gap: 9px; align-items: center; min-height: 44px; cursor: pointer; font-size: 13px; }
+.shots input { width: 18px; height: 18px; accent-color: var(--home); }
+.period { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 14px; }
+.period button { border: var(--line); border-radius: 8px; min-height: 44px; font-size: 13px; }
+.panel .period button[aria-pressed=true], .panel .teams button[aria-pressed=true] {
+  background: var(--home); color: var(--accent-on-primary); border-color: var(--home);
+}
+.totals { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; background: #123523; padding: 14px 12px 0; border-radius: 12px 12px 0 0; font-size: 13px; }
+.totals div { display: flex; flex-direction: column; gap: 3px; color: #c2f5ba; }
+.totals div + div { text-align: right; color: #ffc57f; }
+.totals b { font-size: 19px; margin-top: auto; }
+.panel .totals small { color: #f7f4e7; }
+.pitch { display: block; width: 100%; background: #123523; border-radius: 0 0 12px 12px; margin-bottom: 10px; }
+.shots .events b { white-space: nowrap; font-size: 12px; }
