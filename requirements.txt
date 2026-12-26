@@ -53,6 +53,7 @@ pre-commit>=3.6.0
 mypy>=1.8.0
 
 # Testing
+fakeredis==2.42.0  # Exercise the stream and cache tests in CI.
 pytest>=7.4.0
 pytest-asyncio>=0.23.0
 pytest-cov>=4.1.0

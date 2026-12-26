@@ -1,6 +1,6 @@
 # Data pipeline — ops guide
 
-Everything under [backend/pipeline/](../backend/pipeline/) is the new Postgres + Redis + WebSocket pipeline described in [act-as-a-senior-stateless-wind.md](../../.claude/plans/act-as-a-senior-stateless-wind.md). This guide is the day-to-day reference: how to set it up locally, deploy each piece, flip feature flags, and verify it's working.
+This guide covers the [PostgreSQL, Redis and WebSocket pipeline](../backend/pipeline/). It explains how to run the services locally, configure optional features and check that they work.
 
 ## TL;DR
 
@@ -18,7 +18,7 @@ Everything under [backend/pipeline/](../backend/pipeline/) is the new Postgres +
 | `PIPELINE_READ_FROM` | `sqlite` | Set to `pg` to have API endpoints read from Postgres. |
 | `REDIS_URL` | unset | Redis connection. Enables cache, streams, websocket fan-out. |
 | `PIPELINE_PUBLISH_LIVE` | `false` | Live pollers publish to `stream:live.events`. |
-| `PIPELINE_STREAM_MAXLEN` | `100000` | XADD MAXLEN cap on streams. |
+| `PIPELINE_STREAM_MAXLEN` | `100000` | Approximate `XADD MAXLEN ~` target. Redis can retain extra entries until a [whole stream node can be trimmed](https://redis.io/docs/latest/commands/xtrim/#nearly-exact-trimming). |
 | `PIPELINE_CONSUMER_GROUP` | `pipeline` | Default consumer group name. |
 | `JWT_SECRET` | unset | Required for gateway user channels. |
 | `GATEWAY_PORT` | `8001` | Port for the websocket gateway service. |

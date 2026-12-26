@@ -2,9 +2,22 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:3156'
-const browser = await chromium.launch({ args: ['--no-sandbox'] })
+const browser = await chromium.launch({ executablePath: process.env.QA_CHROMIUM || undefined, args: ['--no-sandbox'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' })
+  // Keep replays on the saved season data, independent of external badges or live feeds.
+  // Match the accuracy harness. A blocked registration returns no worker to the PWA.
+  await page.addInitScript(() => { delete Object.getPrototypeOf(navigator).serviceWorker })
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (route.request().resourceType() === 'image') {
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' })
+    }
+    if (url.origin !== new URL(base).origin || /^\/(api|_vercel)\//.test(url.pathname)) {
+      return route.fulfill({ json: { available: false } })
+    }
+    return route.continue()
+  })
   page.setDefaultTimeout(90000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -45,7 +58,8 @@ try {
   console.log('Mobile playoff navigation passed')
   await page.getByLabel('Season', { exact: true }).selectOption('2027')
   await page.waitForURL(/season=2027/)
-  await article.getByText('Pre-match forecast').waitFor()
+  await article.getByText('Saved forecast').waitFor()
+  assert.doesNotMatch(await article.innerText(), /Recorded before match day|Pre-match forecast/i)
   await article.getByRole('button', { name: /Draw/ }).click()
   await article.getByText(/your pick a/).waitFor()
   await page.setViewportSize({ width: 320, height: 700 })
@@ -55,6 +69,10 @@ try {
   await page.waitForFunction(() => document.querySelector('select[aria-label="Season"]')?.value === '2026')
   assert.equal(await page.getByLabel('Season', { exact: true }).inputValue(), '2026')
   console.log('Season switching, forecast selection and browser back passed')
+  await visit('competition=eng.1&season=2026&match=401879301')
+  await article.getByText(/This forecast is ungraded/).waitFor()
+  assert.doesNotMatch(await article.innerText(), /Recorded before match day|The most likely outcome came through/i)
+  console.log('Legacy pick remains visible and ungraded')
   await visit('competition=eng.1&season=2024')
   assert.equal(await page.locator('select[aria-label="Team journey"] option').count(), 21)
   await noOverflow()

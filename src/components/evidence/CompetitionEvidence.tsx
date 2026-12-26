@@ -68,7 +68,7 @@ export function LeagueEvidence({
       <Panel
         title="What it believed"
         right={<CompetitionHeading id={id} />}
-        description={`Walk-forward over ${accent.displayName} alone — never shown a match before predicting it.`}
+        description={`Historical walk-forward test for ${accent.displayName}. These matches were evaluated retrospectively.`}
       >
         {measuredUnreadable ? (
           <p className="mt-3 text-sm text-[var(--text-secondary)]">
@@ -81,7 +81,7 @@ export function LeagueEvidence({
           </p>
         ) : (
           <>
-            <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <StatTile label="Brier" value={measured.brier!.toFixed(5)} size="lead" />
               <StatTile label="Log loss" value={measured.log_loss?.toFixed(5) ?? '—'} />
               <StatTile
@@ -92,7 +92,7 @@ export function LeagueEvidence({
                 label="Matches scored"
                 value={(measured.n_scored ?? 0).toLocaleString()}
               />
-            </dl>
+            </div>
 
             {rows.length > 1 ? (
               <div className="mt-4 border-t border-[var(--border-color)] pt-4">
@@ -114,14 +114,15 @@ export function LeagueEvidence({
             ) : null}
 
             <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-              {isCovered(id) ? 'Also scored against the closing line' : 'No closing price here · never scored against the market'}
+              {isCovered(id) ? 'Market comparison uses a separate sample' : 'No market comparison here'}
             </p>
           </>
         )}
       </Panel>
 
       <Panel
-        title="What it has published here"
+        title="Saved forecast aggregate"
+        description="This older sample lacks verified publication timing and regulation-time evidence. It is excluded from the verified accuracy record."
         right={
           live?.n ? (
             <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
@@ -132,25 +133,23 @@ export function LeagueEvidence({
       >
         {liveUnreadable ? (
           <p className="mt-3 text-sm text-[var(--text-secondary)]">
-            Published match record couldn’t be read. Try again to load its scored sample.
+            Saved forecast aggregate couldn’t be read. Try again to load its scored sample.
           </p>
         ) : live?.n && live.brier != null ? (
-          <dl className="mt-4 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-2 gap-4">
             <StatTile label="Brier" value={live.brier.toFixed(5)} size="lead" />
             <StatTile label="Forecasts scored" value={live.n.toLocaleString()} />
-          </dl>
+          </div>
         ) : live?.n ? (
           // Scored, but the artifact declined to put a number on it. A rate
           // from four fixtures is noise, and printing it next to a
           // forty-thousand-match backtest would give it the same weight.
           <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
-            {live.n.toLocaleString()} forecast{live.n === 1 ? '' : 's'} scored here — too few
-            to score, so no rate is published for this competition yet.
+            {live.n.toLocaleString()} forecast{live.n === 1 ? '' : 's'} in this sample. No Brier score is available.
           </p>
         ) : (
           <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
-            Nothing scored here yet. The record above is retrospective — the two are never
-            added together.
+            No score is available for this league in the older report.
           </p>
         )}
       </Panel>
@@ -202,11 +201,11 @@ export function TournamentEvidence({
   return (
     <div className="space-y-6">
       <Panel
-        title="Who it made favourite, and who lifted it"
+        title="Historical trophy simulations"
         right={<CompetitionHeading id={id} />}
         description={
           trophy
-            ? `${trophy.editions} edition${trophy.editions === 1 ? '' : 's'} simulated to a champion, each by a model refit only on earlier seasons.`
+            ? `${trophy.editions} edition${trophy.editions === 1 ? '' : 's'} reconstructed using the observed draw and information from later rounds. These simulations cannot establish what was known at the start.`
             : undefined
         }
       >
@@ -217,21 +216,21 @@ export function TournamentEvidence({
           </p>
         ) : (
           <>
-            <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <StatTile
                 label="Log loss on the winner"
                 value={trophy.logLoss.toFixed(4)}
                 size="lead"
               />
-              <StatTile label="Called it outright" value={pct(trophy.top1)} />
-              <StatTile label="Had it in its top three" value={pct(trophy.top3)} />
+              <StatTile label="Winner ranked first" value={pct(trophy.top1)} />
+              <StatTile label="Winner ranked in top three" value={pct(trophy.top3)} />
               <StatTile label="Editions" value={String(trophy.editions)} />
-            </dl>
+            </div>
 
             {ladder.length > 1 ? (
               <div className="mt-4 border-t border-[var(--border-color)] pt-4">
                 <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-                  Probability put on the eventual winner · lower is better
+                  Log loss on the eventual winner · lower is better
                 </p>
                 <div className="space-y-2.5">
                   {ladder.map((r) => (
@@ -247,7 +246,7 @@ export function TournamentEvidence({
               </div>
             ) : null}
 
-            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[var(--border-color)] pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[var(--border-color)] pt-4">
               <StatTile
                 label="Backing the highest-rated side"
                 value={pct(trophy.eloTop1)}
@@ -258,22 +257,22 @@ export function TournamentEvidence({
                 value={pct(trophy.meanP)}
                 tone="muted"
               />
-            </dl>
+            </div>
           </>
         )}
       </Panel>
 
       {tie && tie.n > 0 ? (
         <Panel
-          title="Ties in this competition"
+          title="Historical tie outcomes"
           right={
             <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
               {tie.n.toLocaleString()} ties
             </span>
           }
-          description="Who advances, one tie at a time. The floor is a coin flip."
+          description="Retrospective test of which team advanced. A coin flip gives each team a 50% chance."
         >
-          <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <StatTile label="Picked the winner" value={pct(tie.accuracy)} size="lead" />
             <StatTile
               label="Brier"
@@ -281,7 +280,7 @@ export function TournamentEvidence({
               sub="coin flip = .2500"
             />
             <StatTile label="Ties scored" value={tie.n.toLocaleString()} />
-          </dl>
+          </div>
         </Panel>
       ) : null}
 

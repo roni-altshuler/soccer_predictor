@@ -10,26 +10,21 @@ not fully trust.
 
 ## 1. The five tabs
 
-A league page is the competition, not the model. Everything about how well the
-model does lives on `/evaluation`.
+Check the season label in **Leagues**. Overview, Standings, Top Scorers,
+Fixtures and Simulator depend on the competition and available data. The
+selector requests historical standings and scorers, but recent results and
+upcoming games use a window around today. If the requested table fails to
+load, the fallback can reflect the current season.
 
-| tab | what it is |
-|---|---|
-| **Overview** | next fixtures, current shape, the projection headline |
-| **Standings** | the live table for the selected season |
-| **Top Scorers** | the season's scorers, same season selector |
-| **Fixtures** | every remaining fixture, six matchdays at a time |
-| **Simulator** | run the season yourself under different assumptions |
-
-The season selector at the top drives Standings and Top Scorers together. It
-opens on the season being played — derived from the date, rolling over in July,
-so Champions League qualifiers and the Community Shield count as the new season
-— and previous seasons are in the dropdown.
+For historical fixtures, open **Season explorer** and select the competition
+and edition directly. The 2027 MLS entry covers the Sprint fixtures. It
+cannot identify the separate 2027–28 season.
 
 ## 2. Reading the projected table
 
-Every probability in a projection is **the share of 20,000 simulated seasons in
-which it happened**. Not a confidence, not a rating, not an opinion: a count.
+The 25 December 2026 saved projections used 20,000 simulated seasons.
+Each raw probability represents the share of simulations with that outcome.
+The completed 2026 MLS record instead shows observed regular-season results.
 
 - `p_title` — won the league. In MLS this is the Supporters' Shield, and a
   club's real season is `p_group_title` (won its conference) and `p_qualify`
@@ -61,27 +56,17 @@ matches in when Europe is at zero.
 
 ## 4. What not to over-read
 
-**The 70–90% band.** The season simulation is overconfident there: it says 80%
-and it happens about 69.8%. This is measured, recorded, and the reason raw
-simulation probabilities in that band are not printed as-is.
-
-**A surprising ordering.** Season-boundary regression to the mean was tested
-and rejected — it made things significantly worse at every shrinkage level
-tried. So an ordering that looks wrong is the measured model's output, not a
-bug to be tuned away.
-
-**A league that is not there.** The current snapshot covers the big five and MLS. Others are held out
-for stated reasons — Liga MX and Argentina because they are not a single round
-robin, several second tiers because a Championship table next to the Premier
-League made the page harder to read. Neither is a claim that the model cannot
-handle them.
+The older league simulator recorded about 69.8% in a probability band
+centred near 80%. That finding concerns the older backtest. A projection's
+precision also depends on the schedule, participants and data available
+at its cutoff. Check [Scoring](../concepts/scoring.md#calibration).
 
 ## 5. The Simulator tab
 
-The same Monte Carlo, with the assumptions exposed. Change a club's strength or
-force a result and re-run; the delta against the unmodified run is what the tab
-is for. It is a what-if lab, not a second forecast — the published projection is
-always the unmodified run.
+Treat interactive scenarios separately from saved forecasts. The simulator
+can use current standings and a generated schedule even when a historical
+edition is selected. It cannot establish a forecast made at an earlier date.
+The completed 2026 MLS regular-season view omits the simulator.
 
 ## Compare two clubs
 
@@ -116,20 +101,21 @@ assets or model is imported into Pitchverse.
 ## Explore match evidence
 
 Open **Explore [club] match evidence** below a comparison card, or **Explore
-match evidence** on the league page. Choose a club, a start date and **Results
-known through (UTC)**, then apply the dates. The view counts distinct matches
-and results known by the end of that day. A date-only fixture requires a forecast
-recorded before match day; same-day forecasts cannot establish ordering here.
-Batch forecast timestamps omit their local offset, so they also require a
-conservative 12-hour ordering guard. The timing panel labels this uncertainty.
+match evidence** on the league page. Choose a club, a start date and **Archive
+cutoff (UTC)**, then apply the dates. The view counts distinct matches and
+results on file through the selected day. For a date-only fixture the stored
+forecast must precede match day. For legacy timestamps without an offset,
+the filter allows a 12-hour margin for uncertain ordering. Neither check
+establishes when a pick or score was public. These archive checks are
+separate from the [verified ledger](../concepts/published-track-record.md).
 
 Each card shows three outcome probabilities and the model's goal expectation
 beside the score on file. Goal expectations are estimates of match goals, not
 shot-level xG or player skill. **Timing and model context** opens the record's
 timestamps, identifier and Elo; Elo is context, not a causal attribution.
 
-The sample panel reports summed three-class Brier (0–2), natural-log loss and
-goal mean absolute error, with eligible counts. **Calibration** compares top
+Open **Calibration** under **Legacy archive diagnostics** to see summed three-class Brier (0–2), natural-log loss and
+goal mean absolute error, with sample counts. The chart compares top
 outcome confidence with observed frequency in five fixed bands; empty bands
 are omitted. A small sample, a good single pick or a lower score is not evidence
 of improvement. This archive has no paired closing-market comparison and does

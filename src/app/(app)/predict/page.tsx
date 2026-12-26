@@ -144,8 +144,8 @@ const OUTPUT_EXPLAINERS = [
   {
     Icon: Percent,
     tint: 'text-[var(--accent-ai)] bg-[color-mix(in_srgb,var(--accent-ai)_12%,transparent)]',
-    title: 'Honest probabilities',
-    desc: 'Win, draw and loss, scored publicly against the closing line.',
+    title: 'Outcome probabilities',
+    desc: 'Estimated chances of a home win, a draw or an away win.',
   },
   {
     Icon: Goal,

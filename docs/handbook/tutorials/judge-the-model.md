@@ -1,103 +1,51 @@
 # Tutorial — judge the model
 
-**You will need:** `/evaluation` and `/accuracy`.
+## 1. Start with Accuracy
 
-**By the end** you will be able to check this project's claims without taking
-its word for anything — including catching it overstating itself.
+Open `/accuracy`. Check the selected competition, season and dates. Count
+only settled games that pass the [eligibility rules](../concepts/published-track-record.md).
+A pick needs reliable event identity, timing, training cutoff and result-period
+evidence. The 25 December 2026 file contained **zero eligible settled games**.
+“Not yet scored” means there is no denominator. A verified exact score needs
+additional evidence.
 
----
+## 2. Trace the other numbers
 
-## 1. Start with the competition, not the headline
+On `/evaluation`, identify the source before comparing percentages.
+The historical 43,433-match test reports Brier .59303. The legacy aggregate
+matched 1,380 results under different rules. Neither is the verified hit rate.
+Individual monthly Matchday picks are a separate archive. Do not infer a
+missing pick from a result or a current model output.
 
-`/evaluation` is organised per competition because that is the unit the evidence
-exists in. Pick a league or a tournament and you get *that* competition's
-record: what the model believed, the baselines it had to beat, and how it has
-scored.
+## 3. Check the baseline and the target
 
-The pooled headline (Brier .59303 over 43,433 matches) is an average over the
-top five leagues, and the spread underneath it is wide — por.1 .56873 through
-usa.1 .62101. A single figure hides that, which is why the page leads with the
-picker rather than the average.
+An always-home pick, historical base rates and a uniform guess are useful
+league baselines. A knockout tie has two outcomes, so compare against a coin
+flip or a rating-based choice. The 2,141-tie historical test reports 64.9%
+accuracy against 64.3% for the higher-rated side. Overlapping competition
+calendars limit the season-based split.
 
-## 2. Ask the three questions
+The [trophy simulation](../concepts/models.md#4-trophy--bracket-simulation)
+also uses later round information. A reconstructed tournament cannot tell
+you how often a prediction published at the start would have won.
 
-For any number on either page:
+## 4. Inspect calibration and uncertainty
 
-**What is the sample?** Printed next to every rate. A rate without an `n` is not
-a claim; a rate with `n=12` is noise. Below the minimum sample the site drops
-the verdict and keeps the context, rather than the other way round.
+Check the forecast count in each probability band. Compare its mean forecast
+with the observed frequency. A few games cannot settle a small difference.
+When comparing market prices, require the same fixtures and check the timing
+of the price data. In `unified_vs_dc.json`, the historical paired test
+on 5,320 matches reports Brier .5757 for the market and .5897 for Dixon-Coles.
 
-**What is the floor?** Every rate is shown against one. The gap to the floor is
-the information, never the level. Two floors matter most:
+## 5. Trace the source
 
-- three-way match outcomes: a blind guess is 33%, and the *closing line itself*
-  only reaches 54%
-- knockout ties: a coin flip is 50%, and backing the better-rated side is 64.3%
-
-**Retrospective or live?** The page keeps them in separate columns with a
-divider. The walk-forward is large and honest and was never public in advance;
-the live record is small and was. Adding them together would describe neither.
-
-## 3. Check the calibration, not the hit rate
-
-Sort forecasts by what they claimed and compare with what happened. The site
-does this for you as paired bars: a calibrated band has two bars the same
-length.
-
-This is where a model is caught being overconfident, and it is why the site
-refuses to draw a reliability chart below 200 scored matches — forty points do
-not have a shape.
-
-## 4. Look for the refusals
-
-A trustworthy evidence page is mostly readable by what it *declines* to show.
-On these pages:
-
-- an empty live record stays empty and says why, rather than being filled with
-  the backtest
-- a section whose data is missing renders nothing rather than a zero
-- a competition with no measured block gets no number
-- unmatched clubs are counted and named, so a shrinking sample cannot hide as a
-  small one
-
-If you find a place where a missing number has been replaced by a plausible
-one, that is a bug worth reporting.
-
-## 5. The claim this project makes against itself
-
-Look for these, because a page that only carries good news is not evidence:
-
-- **The model trails the market.** Market Brier .5793 against the model's .5930
-  (2026-08-13, 37,981 priced fixtures).
-- **Backing it against the price loses money** — in every disagreement bucket,
-  and more in the confident ones. That measurement is `benchmark_edge_buckets`
-  and it is published.
-- **The neural network did not beat Dixon-Coles**, so it was not promoted, even
-  though it was newer and more expensive.
-- **Lineups had no measurable effect** (−.00095, CI straddling zero) after
-  759,920 rows of them were ingested.
-- **The season simulation is overconfident at 70–90%** — says 80%, happens
-  69.8%.
-
-## 6. Reproduce it
-
-Everything above is regenerable. The evidence artifacts live in
-`backend/data/diagnostics/` and the commands that write them are in
-[Commands](../reference/cli.md):
-
-```bash
-python3 -m backend.scripts.benchmark_market          # model vs closing line
-python3 -m backend.scripts.baseline_walkforward      # the floors
-python3 -m backend.scripts.benchmark_knockout        # ties, vs coin flip and Elo
-python3 -m backend.scripts.backtest_brackets --sims 20000
-python3 -m backend.scripts.benchmark_edge_buckets    # the money question
-```
-
-Each writes a JSON artifact with its own sample sizes and method block, and the
-site reads those files rather than any number typed into a page.
+Use [Artifacts](../reference/artifacts.md) to identify the source file.
+Compare its sample, cutoff and version with the view you are reading.
+The [commands](../reference/cli.md) require the corresponding historical
+inputs. A rerun on newer data cannot prove what a reader saw earlier.
 
 ## Next
 
 - [Scoring](../concepts/scoring.md) — the metric definitions in full
-- [Evaluation](../concepts/evaluation.md) — how the live record is kept honest
+- [Evaluation](../concepts/evaluation.md) — how to distinguish the records
 - [Artifacts](../reference/artifacts.md) — what each file contains

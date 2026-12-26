@@ -137,7 +137,7 @@ export default function TiePage() {
     tie && tie.p_team_a !== null ? (
       <>
         <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-          What the model expected
+          Simulated chance to advance
         </h2>
         <div className="mt-3 flex items-baseline justify-between gap-3">
           <span className="truncate text-[12.5px] text-[var(--text-secondary)]">{tie.team_a}</span>
@@ -161,8 +161,7 @@ export default function TiePage() {
           </span>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
-          The chance each side advances. A tie has two outcomes, so the floor here is 50%
-          rather than the 33% a league match starts from.
+          These archived probabilities cover advancement across the tie. A completed tie may use later inputs. Original publication timing is unverified.
         </p>
       </>
     ) : null

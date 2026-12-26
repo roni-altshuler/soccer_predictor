@@ -157,7 +157,7 @@ export default async function HowItWorksPage() {
     <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6 md:py-8">
       <EvidenceHeader
         title="How it works"
-        lede="Four forecasts, each measured against the floor it has to clear. This page is the short version; the handbook is the long one."
+        lede="Explore what the models estimate, how historical tests compare with simple baselines and which saved forecasts qualify for scoring."
       />
 
       {/* ---- the four things, as destinations ------------------------------ */}
@@ -183,14 +183,14 @@ export default async function HowItWorksPage() {
       <div className="mt-6 space-y-6">
         {/* ---- the floors, as a picture ----------------------------------- */}
         <Panel
-          title="Every number against its floor"
-          description="Lower is better on both scales, so the short bar is the better forecaster. The gap is the claim; the level is not."
+          title="Historical tests and baselines"
+          description="Lower Brier scores and log losses are better. Compare the bars within each test."
         >
           <div className="mt-4 grid gap-5 md:grid-cols-2">
-            {e.matchBrier ? (
+            {e.matchBrier != null && e.matchN != null && e.matchN > 0 ? (
               <div>
                 <h3 className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  A match · three outcomes
+                  Season model · three match outcomes
                 </h3>
                 <FloorBars
                   className="mt-3"
@@ -242,7 +242,11 @@ export default async function HowItWorksPage() {
                 ]}
               />
               <p className="mt-2.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                {e.trophyN} tournaments
+                {e.trophyN} reconstructed tournaments
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                These replays use the actual bracket and ratings updated during the tournament.
+                They cannot show how accurately the model picked champions before play began.
               </p>
             </div>
           ) : null}
@@ -258,13 +262,13 @@ export default async function HowItWorksPage() {
         {/* ---- calibration, as a picture ---------------------------------- */}
         {e.tieBands.length ? (
           <Panel
-            title="Does 70% mean 70%"
-            description="The claim this project cares about most. A calibrated band has its two bars the same length."
+            title="Historical calibration"
+            description="Each pair compares the stated chance of advancing with how often that side advanced."
           >
             <CalibrationBars className="mt-4" bands={e.tieBands} />
             {e.matchEce != null ? (
               <p className="mt-4 border-t border-[var(--border-color)] pt-3 text-[12px] text-[var(--text-secondary)]">
-                On match forecasts the same check gives a calibration error of{' '}
+                The historical match backtest recorded a calibration error of{' '}
                 <span className="font-mono tabular-nums text-[var(--text-primary)]">
                   {e.matchEce.toFixed(4)}
                 </span>{' '}
@@ -277,22 +281,26 @@ export default async function HowItWorksPage() {
 
         {/* ---- the two records -------------------------------------------- */}
         <Panel
-          title="Two records, never added together"
-          description="One is retrospective and large. The other is what this site published before kickoff, scored afterwards."
+          title="What counts toward accuracy"
+          description="The backtest replays past seasons. The older report matches saved forecasts to results without verifying original kickoff times or regulation-time scores."
         >
-          <dl className="mt-4 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-2 gap-4">
             <StatTile
-              label="Backtest"
-              value={e.matchN ? e.matchN.toLocaleString() : '—'}
-              sub="matches, refit as the corpus advanced"
+              label="Historical backtest"
+              value={e.matchN?.toLocaleString() ?? '—'}
+              sub="matches in the historical test"
             />
             <StatTile
-              label="Published live"
-              value={(e.liveN ?? 0).toLocaleString()}
+              label="Saved forecasts"
+              value={e.liveN?.toLocaleString() ?? '—'}
               tone={e.liveN ? undefined : 'muted'}
-              sub="forecasts scored after the result"
+              sub="matches in the older aggregate"
             />
-          </dl>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+            The <Link href="/accuracy" className="text-[var(--accent-info)] underline underline-offset-2">accuracy record</Link> separately
+            checks each fixture, the forecast timestamp and the regulation-time result. Only eligible matches count.
+          </p>
           <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <DocsLink doc="evaluation" label="Why they stay apart" />
             <Link
@@ -312,10 +320,8 @@ export default async function HowItWorksPage() {
               aria-hidden="true"
             />
             <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
-              Not a betting product. The bookmaker&apos;s price is a yardstick here, not a
-              target: measured across every bucket where this model disagrees with the
-              closing line, backing it loses money — and loses more the more confident it
-              is. That measurement is published rather than buried.
+              Pitchverse measures forecasting accuracy. Market comparisons use historical prices whose closing times are unverified.
+              These comparisons offer no evidence of a reliable betting advantage.
             </p>
           </div>
         </Panel>

@@ -54,7 +54,7 @@ describe('TournamentDirectory', () => {
     expect(opened).toEqual(['fifa.world'])
   })
 
-  it('leads with the title odds while a competition is live', () => {
+  it('identifies odds as an archived simulation', () => {
     render(
       <TournamentDirectory
         tournaments={[
@@ -73,11 +73,13 @@ describe('TournamentDirectory', () => {
     const card = screen.getByRole('button', { name: /Champions League/i })
     expect(card).toHaveTextContent('Real Madrid')
     expect(card).toHaveTextContent('24%')
+    expect(card).toHaveTextContent(/Archived title simulation/i)
+    expect(card).toHaveTextContent(/In progress at snapshot/i)
     // Three contenders, not the whole field: a card is a glance.
     expect(card).not.toHaveTextContent('Inter')
   })
 
-  it('says who won a finished edition and what the model gave them', () => {
+  it('pairs the champion with a labelled retrospective simulation', () => {
     render(
       <TournamentDirectory
         tournaments={[
@@ -99,7 +101,7 @@ describe('TournamentDirectory', () => {
     expect(card).toHaveTextContent('7%')
     // The model made someone else favourite, and the card says which way round
     // it was rather than leaving 7% to be read as a successful call.
-    expect(card).toHaveTextContent(/what the model gave them/i)
+    expect(card).toHaveTextContent(/retrospective simulation/i)
     expect(card).not.toHaveTextContent('Real Madrid')
   })
 
@@ -113,7 +115,7 @@ describe('TournamentDirectory', () => {
       />,
     )
     const card = screen.getByRole('button', { name: /Champions League/i })
-    expect(card).toHaveTextContent(/Draw not made/i)
+    expect(card).toHaveTextContent(/No draw on file/i)
     expect(card).toHaveTextContent(/no title odds/i)
     expect(card.textContent).not.toMatch(/\d+%/)
   })
@@ -132,7 +134,7 @@ describe('TournamentDirectory', () => {
       />,
     )
     const card = screen.getByRole('button', { name: /Champions League/i })
-    expect(card).toHaveTextContent(/Next up/i)
+    expect(card).toHaveTextContent(/Fixtures on file/i)
     expect(card).toHaveTextContent('36 fixtures')
     expect(card).toHaveTextContent(/16 Sep/i)
   })

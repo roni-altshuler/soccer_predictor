@@ -1,4 +1,33 @@
-# Prediction outcome fetch failure contract
+# Scheduled Matchday picks and results
+
+## Before kickoff
+
+`python -m backend.scripts.predict_upcoming` writes the monthly Matchday archive.
+The scheduled pipeline settles known results first. It then considers only
+explicitly scheduled games inside its UTC date window. ESPN must confirm the
+clock (`timeValid` set to true). Event and competition IDs and kickoff instants
+must agree. Each game requires distinct home and away identities.
+
+A kickoff at or before the check is too late. The publisher checks again
+before inference and when appending a new pick. It retains the provider event,
+competition and side IDs, the scheduled `kickoff_at`, UTC `match_date` and
+aware UTC `prediction_timestamp`. This is the local generation time. It cannot
+prove when a deployment became visible or that the provider schedule held.
+
+The first archived pick for an event is retained, including pending picks
+made by earlier models. The publisher checks all months again before saving.
+Duplicate observations must agree. A conflict or unreadable archive fails the
+run. Unconfirmed times are logged and withheld. Each changed month is
+replaced atomically. A multi-month run has no shared transaction or writer
+lock. The workflow publishes only after a successful generation step.
+
+A moved game can remain pending because settlement checks the original UTC
+date. Do not create a second pick to repair it. No historical timestamp or
+forecast is upgraded. This scheduled writer is separate from other tracker
+clients and the [strict season snapshot ledger](handbook/concepts/published-track-record.md).
+A monthly record alone cannot establish verified accuracy.
+
+## After kickoff
 
 `python -m backend.scripts.fetch_outcomes` requests only the distinct league/UTC
 calendar dates with past-due pending predictions. Daily ESPN scoreboard queries
@@ -20,17 +49,13 @@ atomically replaced; publication exceptions restore earlier replacements. Sudden
 process termination across several file replacements is not a filesystem-wide
 transaction. The workflow commits only after successful execution.
 
-Offline checks:
+## Offline checks
 
 ```sh
-python -m pytest backend/tests/test_fetch_outcomes_failures.py -q
+python -m pytest backend/tests/test_upcoming_fetch.py backend/tests/test_fetch_outcomes_failures.py -q
 ```
 
-This script settles the prediction JSON files. It does not refresh the SQLite
-warehouse, rebuild canonical results, or regenerate the separate live evaluation
-artifact. Those paths still require investigation: `HistoricalDataCollector`
-ignores failed range requests and can save an empty/partial season cache;
-`espn_loader` turns collector exceptions into error statistics; the current-season
-warehouse step in the prediction workflow still uses `continue-on-error`.
-No warehouse was available in the saved environment for real-corpus validation.
-No historical predictions, results or evaluation artifacts were regenerated.
+These tests use isolated archives and mocked provider responses. They do
+not verify current provider availability. Settlement changes the outcome
+fields in monthly files. The separate warehouse refresh, model training
+and season evaluation jobs have their own data and freshness checks.

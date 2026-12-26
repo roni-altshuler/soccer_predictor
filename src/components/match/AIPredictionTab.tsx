@@ -39,29 +39,7 @@ interface AIPredictionTabProps {
   }
 }
 
-/**
- * AI Prediction tab for the match detail page.
- *
- * **Opening the tab IS the request.** There is nothing to decide before asking
- * for a prediction, so a button that only means "yes, the thing you just
- * clicked on" is a gate, not a choice — and the two other match cards on this
- * site (`/season/fixture` and `/tournaments/tie`) already show the model's
- * answer the moment they render. This one now does the same: if the live
- * pipeline has not picked the fixture up, the on-demand number is fetched on
- * mount and the tab shows a loading card rather than a call to action.
- *
- * **What does not change is where the number came from.** A prediction computed
- * on demand is not the recorded pre-match pick, and for a match already played
- * it is not a forecast at all — this whole project is built on that
- * distinction. So every on-demand result carries a provenance line, and the
- * wording follows the match state rather than being softened into one label.
- * Removing a click must not remove the caveat.
- *
- *   1) Live prediction in the feed → render it, unlabelled: it is the real pick.
- *   2) No live pick → fetch immediately, then render under a provenance line.
- *   3) The fetch failed → say so, and offer a retry. A button here is a
- *      response to an error, not a gate in front of the answer.
- */
+/** Neither a supplied estimate nor an on-demand result carries proof of publication. */
 export function AIPredictionTab({
   prediction,
   matchState,
@@ -116,27 +94,18 @@ export function AIPredictionTab({
     void runRetrospective()
   }, [prediction, runRetrospective])
 
-  // The prediction-tab body switches on match state: a recorded live pick
-  // renders as-is, otherwise the on-demand retrospective (labelled with its
-  // provenance), a loading card while it fetches, or the failed/empty state.
   let body: ReactNode
-  if (prediction) {
-    // 1) The live pipeline picked this fixture. It is the recorded pre-match
-    //    pick, so it carries no caveat — it is the thing the caveats are about.
-    body = <PredictionResultViz prediction={prediction} />
-  } else if (retro) {
-    // 2) Fetched on demand. Always labelled with where it came from.
+  const estimate = prediction ?? retro
+  if (estimate) {
     body = (
       <div className="flex flex-col gap-3">
-        <ProvenanceNote matchState={matchState} />
-        <PredictionResultViz prediction={retro} />
+        <ProvenanceNote matchState={matchState} supplied={!!prediction} />
+        <PredictionResultViz prediction={estimate} />
       </div>
     )
   } else if (retroLoading) {
     body = <LoadingCard matchState={matchState} />
   } else {
-    // 3) The fetch failed, or there was nothing to ask about. A control here
-    //    answers an error; it does not stand between the reader and the answer.
     body = (
       <FailedState
         matchState={matchState}
@@ -158,7 +127,7 @@ export function AIPredictionTab({
 function LoadingCard({ matchState }: { matchState: MatchState }) {
   const label =
     matchState === 'finished'
-      ? 'Running the model over what was known before kickoff'
+      ? 'Loading a retrospective estimate'
       : 'Asking the model for this fixture'
   return (
     <div
@@ -205,22 +174,19 @@ function FailedState({
     finished: {
       eyebrow: 'Past fixture',
       title: 'Could not reach the model for this match',
-      body:
-        'This match has already finished and no live pre-match pick was recorded for it, so the number here has to be computed on demand — and that request did not come back.',
+      body: 'No estimate is available for this finished match.',
       Icon: History,
     },
     live: {
       eyebrow: 'Match in progress',
       title: 'Could not reach the model for this match',
-      body:
-        "This fixture did not get a pick before kickoff, so the number here has to be computed on demand — and that request did not come back.",
+      body: 'No estimate is available for this live match.',
       Icon: Radio,
     },
     upcoming: {
       eyebrow: 'Upcoming fixture',
       title: 'Could not reach the model for this match',
-      body:
-        'The recorded pick appears here after the next refresh, which runs several times a day and covers the next 7 days. In the meantime the on-demand request did not come back.',
+      body: 'No estimate is available for this upcoming fixture.',
       Icon: Clock,
     },
   }
@@ -288,37 +254,20 @@ function FailedState({
   )
 }
 
-/**
- * Where an on-demand number came from — the caveat the removed button used to
- * carry implicitly.
- *
- * The wording follows the match state rather than collapsing into one label,
- * because the two cases are not equally serious. For an upcoming fixture this
- * is a genuine forecast that simply is not the recorded one. For a match
- * already played it is not a forecast at all, and calling it one is the single
- * mistake this project is most careful about.
- */
-function ProvenanceNote({ matchState }: { matchState: MatchState }) {
+function ProvenanceNote({ matchState, supplied }: { matchState: MatchState; supplied: boolean }) {
   const past = matchState !== 'upcoming'
   return (
     <div
-      data-provenance={past ? 'retrospective' : 'on-demand'}
+      data-provenance={supplied ? 'supplied' : past ? 'retrospective' : 'on-demand'}
       className="flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--accent-warn)_30%,transparent)] bg-[color-mix(in_srgb,var(--accent-warn)_8%,transparent)] px-4 py-2.5 text-[12px] text-[var(--text-secondary)]"
     >
       <History className="h-3.5 w-3.5 shrink-0 text-[var(--accent-warn)]" aria-hidden="true" />
-      {past ? (
-        <span>
-          Run just now, after the match —{' '}
-          <span className="font-semibold text-[var(--text-primary)]">not</span> a forecast, and not
-          the recorded pre-match pick. Useful for auditing, never for scoring.
-        </span>
-      ) : (
-        <span>
-          Computed on demand just now. It is a real pre-match forecast, but{' '}
-          <span className="font-semibold text-[var(--text-primary)]">not</span> the recorded pick —
-          that one appears here after the next refresh, and it is the one that gets scored.
-        </span>
-      )}
+      <span>
+        {supplied ? 'Model estimate · Timing unverified.'
+          : past ? 'Retrospective estimate. The inputs may include information from after kickoff.'
+          : 'On-demand estimate · Timing unverified.'}
+        {' '}This estimate is separate from saved picks and excluded from verified accuracy.
+      </span>
     </div>
   )
 }

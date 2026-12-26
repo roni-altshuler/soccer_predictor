@@ -1,16 +1,15 @@
 # Models
 
-Four forecasters. Each answers a different question, each is measured
-separately, and none of them is allowed to speak for another.
+Matchday, Season Explorer and league projections have distinct models and
+sources. Check the recorded model version before comparing outputs. Only
+[eligible season snapshots](published-track-record.md) count toward Accuracy.
 
-| layer | question | model | serving since |
-|---|---|---|---|
-| Match | who wins, and what is the score | Dixon-Coles | 2026-08 |
-| Season | who wins the league, who goes down | Monte Carlo over remaining fixtures | 2026-08 |
-| Knockout tie | who advances | random forest over tie features | 2026-08-11 |
-| Trophy | who lifts it | bracket simulation over the tie model | 2026-08-11 |
-
----
+| Output | Method | Main limitation |
+|---|---|---|
+| Matchday | Scheduled match picks, model recorded per row | Monthly archive has its own timing checks |
+| Explorer | Logistic regression with ratings and form | Separate historical test and rolling forecast file |
+| Season | Logistic match probabilities and Monte Carlo projections | Depends on result and schedule coverage |
+| Knockout | Random forest for advancement, bracket simulation for trophies | Completed brackets can incorporate later information |
 
 ## 1. Match outcome — Dixon-Coles
 
@@ -25,26 +24,25 @@ fixtures (2026-08-10):
 
 | forecaster | Brier | log loss | accuracy |
 |---|---|---|---|
-| Market (closing line) | **.5757** | .9680 | .5387 |
+| Market price | **.5757** | .9680 | .5387 |
 | Dixon-Coles | .5897 | .9896 | .5226 |
 | Neural stack, 75 features | .5925 | .9924 | .5205 |
 | Constant base rate | .6526 | 1.0777 | .4312 |
 
 The difference between the two challengers is +.0028 in Dixon-Coles' favour,
-95% CI [−.0015, +.0070]. **Promotion requires significance, not the sign of a
-difference**, so Dixon-Coles keeps serving.
+95% CI [−.0015, +.0070]. The confidence interval includes zero. These figures describe a historical
+comparison rather than the performance of every current forecast.
 
 ### The 1X2 and the scoreline grid are reconciled
 
-The two Dixon-Coles rates are solved so that the grid reproduces the
-measured-best 1X2 numbers. Worst disagreement across 2,346 fixtures: **0.00000**,
-and a gap above 1e-3 aborts the publish. A site that shows "Home 47%" beside a
-scoreline distribution summing to 44% home wins is showing two models and
-calling them one.
+For the saved season forecasts, the logistic model produces outcome
+probabilities. A numerical solver then fits two goal rates to bring the
+Dixon-Coles score distribution into agreement with those probabilities.
+Check the fixture's `coherence_gap` for any residual difference.
 
 ### What the model looks at
 
-`elo_*` and `form_*` features only.
+The saved season model uses `elo_*` and `form_*` features.
 
 Measured and **dropped**, each scored on unseen matches: referee, rest days,
 head-to-head history, venue records, attendance, kickoff time. Referee was the
@@ -64,9 +62,10 @@ not quality.
 
 ## 2. Season projection — Monte Carlo
 
-Every remaining fixture in a league is simulated 20,000 times from the match
-model, points are accumulated on top of what has already been banked, and every
-probability on a league page is the share of simulations in which it happened.
+The 25 December 2026 season file uses 20,000 simulations. These begin with
+the points already earned, then simulate the remaining fixtures on file.
+The league page's interactive simulator is separate and can use a different
+schedule, model and run count.
 
 Three decisions that must not be casually changed:
 
@@ -88,21 +87,19 @@ shared generator consumed in dictionary order meant that adding a league moved
 Manchester City by a point with nothing about the Premier League having
 changed. Two full runs are now byte-identical.
 
-### It re-syncs every matchday
+### Result and schedule dates
 
-Nothing about a projection is a preseason snapshot. Each daily run pulls new
-results, rebuilds the canonical layer, retrains through yesterday and
-re-simulates. Points already banked seed the simulation, so the projection
-tightens as the season runs and played fixtures leave the remaining set.
+Check the training cutoff and the schedule receipt independently of the
+build date. A failed provider refresh can leave a new file using retained
+fixtures. Missing matches affect the projection.
 
 ### Grouped leagues are not the same object
 
-MLS is grouped, and that changes what every number means: `p_title` is the
-Supporters' Shield, and a club's actual season is `p_group_title` (wins its
-conference) and `p_qualify` (reaches the playoffs). Conference membership *and*
-the playoff cut line are read from ESPN's own standings rather than hard-coded,
-because a literal cut of 9 stops being true the year the format changes and
-nothing would say so.
+The 2026 MLS regular-season file reports observed conference standings
+after 510 games. The Supporters’ Shield, a conference finish and winning
+MLS Cup are different targets. The 2027 Sprint calendar in Explorer has
+14 scheduled games per club. The 34-game 2026 assumptions cannot be carried
+over to Sprint or used to identify the 2027–28 edition.
 
 Passing the match gate does not earn a projected table. A single-table
 simulation assumes a double round robin; Liga MX runs at 50% of one
@@ -113,14 +110,14 @@ recorded — the model is fine, the competition is not a single table.
 
 ## 3. Knockout tie — random forest
 
-**A knockout tie has two outcomes, and that is the whole point.** Every
-three-way number in this project is capped by the fact that a quarter of league
-matches are drawn; the closing line itself only reaches 54.0% on 1X2. Extra
-time, penalties and away goals exist so that exactly one team advances, so a
-tie is where football asks a binary question.
+**A knockout tie has two outcomes.** Roughly a quarter of league matches
+are drawn in the historical sample. A knockout tie instead asks which side
+advances, including the competition's tiebreakers.
 
-Measured 2026-08-11 across **14 competitions**, 2,141 test ties, 2013–2026,
-rolling origin — train on every previous season, test on the season played:
+The 11 August 2026 benchmark covers 2,141 test ties across 14 competitions
+from 2013–2026. It groups by season number. Different calendars overlap,
+so that split alone cannot guarantee every training outcome was available
+before its test match.
 
 | | accuracy | Brier (binary) |
 |---|---|---|
@@ -133,8 +130,7 @@ a *gap*, not as levels: adding nine minnow-heavy competitions raised absolute
 Brier for everything (the baseline moved .2308 → .2381) while the model's edge
 over "back the better-rated side" grew from .0175 to **.0206**.
 
-**Calibration is the result worth quoting, not the accuracy** — see
-[Scoring](scoring.md#calibration).
+See [historical calibration bands](scoring.md#calibration).
 
 ### Rules this layer lives by
 
@@ -161,13 +157,14 @@ over "back the better-rated side" grew from .0175 to **.0206**.
 
 ## 4. Trophy — bracket simulation
 
-The tie model run forward over a whole bracket, 20,000 times, to a champion.
-Getting a tie right and getting the champion right are different achievements: a
-side the model likes at 70% per round is only a 24% champion.
+The 11 August 2026 backtest used 20,000 simulations per tournament for
+**85 retrospective reconstructions**. The separate 13 August tournament
+file used 8,000. The simulator reconstructs the draw from actual pairings.
+It uses the date of each round to look up ratings, form, rest and head-to-head
+history. Later rounds can therefore use information unavailable at the start.
+The opening round date cannot certify a saved pre-tournament forecast.
 
-Measured over **85 reconstructed tournaments** (2026-08-11):
-
-| | log loss on the actual champion | picked the winner outright |
+| | log loss on the actual champion | top-ranked team won |
 |---|---|---|
 | Uniform over the field | 2.5606 | — |
 | Elo simulation (unfitted) | 2.1453 | 22.4% |

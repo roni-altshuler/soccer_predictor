@@ -10,41 +10,28 @@ genuinely missing.
 | source | what it provides | notes |
 |---|---|---|
 | **ESPN** | results, fixtures, standings, knockout brackets, shootout scores, `winner` flags | ingested daily; the primary source |
-| **football-data.co.uk** | historical results with **closing odds** | the only odds source; England-only referee column |
+| **football-data.co.uk** | historical results and prices | verify the price fields used in each study |
 | **FBref** | schedules, historical match tables | **403 from datacentre IPs** — see below |
-| **OpenFootball** | historical results | used only in the weekly full rebuild |
+| **OpenFootball** | historical results | available in full warehouse rebuilds |
 
-### ESPN host — `site.web.api.espn.com`, never `site.api.espn.com`
+### Calendar coverage and freshness
 
-The two serve byte-identical payloads. Akamai answers `site.api` with **403
-Access Denied** from datacentre IPs (Vercel, GitHub Actions) and its error page
-carries no CORS headers, so a browser fetch dies with `net::ERR_FAILED`. The
-host is named once in `src/lib/espnHost.ts` and once in
-`backend/services/espn/client.py`.
+The Explorer builder requests three calendar years per competition, checks
+the competition slug and rejects responses at its 1,000-event limit. A short
+response can still be incomplete. The season model reads a separate FBref
+schedule. On 25 December 2026 its refresh stopped at the first HTTP 403,
+leaving six retained schedules last verified on 11 August.
 
-### ESPN's scoreboard silently caps at 100 events
-
-No error, no field saying so. Asking for a whole remaining season without
-`&limit=` returns the next 100 fixtures — and a season projection built from a
-quarter of a season. Any scoreboard call spanning more than a few weeks must
-pass an explicit limit.
-
-### FBref is not available to this machine
-
-Sports Reference answers datacentre IPs with HTTP 403, re-verified 2026-08-11
-with a browser User-Agent. It is genuinely free in a browser and genuinely
-unreachable from CI. ESPN answers the same questions and additionally carries
-shootout scores and winner flags that FBref's match tables do not expose. Where
-FBref would add something ESPN cannot — per-match xG before 2017 — that gap is
-recorded rather than filled.
-
----
+The saved season file had 1,007 Big Five fixtures. Explorer listed 1,008
+remaining fixtures in those editions. The Forecast Lab matcher found 126
+different dates among the 1,007 matches it could pair. The missing fixture
+was Paris Saint-Germain against Stade Rennais on 6 March 2027 in Explorer.
+Schedule dates can move again. The Lab reconciles matched fixtures for
+display without changing stored probabilities or the original schedule file.
 
 ## The warehouse
 
-SQLite, at `backend/data/warehouse.sqlite`, **gitignored**. It is rebuildable
-from the loaders, and nothing in the repository depends on a copy of it
-existing.
+SQLite, at `backend/data/warehouse.sqlite`, **gitignored**. The forecast pipeline needs the database. Saved public artifacts can be read independently.
 
 Two invariants worth knowing if you read the schema:
 
@@ -82,41 +69,42 @@ modelling change at all.
 
 ## Coverage
 
-**Leagues projected:** nine — eng.1, esp.1, ger.1, ita.1, fra.1, ned.1, por.1,
-tur.1, usa.1 (MLS). Each admitted by a per-league walk-forward gate against
-three baselines.
-
-**Leagues with a closing price on every fixture (Wave A):** five — eng.1,
-esp.1, ger.1, ita.1, fra.1. Only these may be described as scored against the
-market.
+**As of 25 December 2026**, the season file includes five projected tables
+(eng.1, esp.1, ger.1, ita.1, fra.1) and completed MLS regular-season standings.
+The scheduled Matchday publisher covers those five European leagues.
+Historical market comparisons use fixtures with the relevant price data.
 
 **Knockout competitions:** fourteen — UEFA Champions League, Europa League,
 Conference League, Nations League; FIFA World Cup and Club World Cup; the
 Euros; Copa América, Libertadores and Sudamericana; AFCON; AFC Asian Cup; Gold
 Cup; CONCACAF Champions Cup.
 
-Scope is a **product** decision, not a measurement one. Five second tiers and
-Brazil each cleared the gate and are held out with the reason recorded and
-their gate evidence untouched — a Championship table next to the Premier League
-made the page harder to read. They are one line away from returning.
+**Season Explorer** includes 441 editions in 17 leagues, eight club cups
+and nine international competitions, with 85,040 results and 3,740 future
+fixtures. Of these, 3,543 have an Explorer forecast. Women's competitions
+are included here. Domestic knockout cups are absent. Some historical
+editions are partial. MLS 2024 has only three results in this archive.
 
----
+MLS 2027 contains 210 Sprint fixtures. A separate 2027–28 key is missing.
+Explorer ratings also use club names across competitions. Men's Liverpool
+appears with two provider IDs (364 and 5492), so name-only history can mix
+distinct clubs. These limitations matter for both forecasts and backtests.
 
 ## What is genuinely missing
 
-Left empty rather than imputed:
+The following limitations were recorded in earlier data reviews.
 
 - **Referees outside England.** football-data publishes the column for England
   only, and ESPN carries officials only from 2022-23, so Spain, Germany, Italy
   and France sit at 0.8–1.8% coverage. Referee features are untestable there.
-- **Kickoff times before 2019.** They do not exist upstream.
+- **Historic kickoff times.** Missing clocks cannot establish a pre-event pick.
 - **Weather** covers 66.6% of Wave A.
 - **Injuries and lineups as a signal.** `player_form` and `match_events` were
   empty for the life of the project. Lineups now exist (759,920 rows over
   18,939 matches) and were measured: ratings-only .59471 versus ratings+lineups
   .59377, **delta −.00095, 95% CI [−.00219, +.00029] — no measurable effect.**
-- **Women's competitions**, dropped in the 2026-08 pivot. A real cost, to be
-  revisited on the same evidence gate as everything else.
+- **Result verification.** A score alone cannot establish regulation-time
+  eligibility. See [the ledger rules](published-track-record.md).
 
 A constant feature is not free: a zero-variance audit found 9 of 81 served
 features constant, six of them because nothing fed them. They were removed

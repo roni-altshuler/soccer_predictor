@@ -56,15 +56,15 @@ export function MatchEvidenceExplorer({ leagueId, today, initialFrom, initialAsO
     <div onFocus={keepShellFocusVisible} className="match-evidence mx-auto max-w-5xl space-y-6 px-4 py-6 md:px-6 md:py-8">
       <Link className={`inline-flex items-center ${control}`} href={withParam(`/leagues/${leagueId}/compare`)}>Back to club comparison</Link>
       <header>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{getLeagueAccent(leagueId).displayName} · Recorded forecasts</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{getLeagueAccent(leagueId).displayName} · Monthly archive</p>
         <h1 className="mt-2 text-3xl font-bold text-[var(--text-primary)]">Match evidence explorer</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">Explore what the model expected, the results on file, and the sample behind them. Select a club and a UTC cutoff to inspect its match record.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">These saved picks and results come from the monthly archive. Publication timing and result periods are unverified. A model timestamp alone cannot show when a pick was available.</p>
       </header>
       <form className="grid items-end gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => { event.preventDefault(); setWindow(draft) }}>
         <label className="min-w-0 text-xs font-semibold text-[var(--text-secondary)]">Matches from
           <input required type="date" className={`mt-1.5 block w-full ${dateControl}`} max={draft.asOf} value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
         </label>
-        <label className="min-w-0 text-xs font-semibold text-[var(--text-secondary)]">Results known through (UTC)
+        <label className="min-w-0 text-xs font-semibold text-[var(--text-secondary)]">Archive cutoff (UTC)
           <input required type="date" className={`mt-1.5 block w-full ${dateControl}`} min={draft.from} max={today} value={draft.asOf} onChange={(event) => setDraft({ ...draft, asOf: event.target.value })} />
         </label>
         <button className={control} type="submit">Apply dates</button>
@@ -82,20 +82,20 @@ export function MatchEvidenceExplorer({ leagueId, today, initialFrom, initialAsO
                       {names.map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
                   </label>
-                  <p role="status" className="text-sm text-[var(--text-secondary)]">{records.length} distinct matches · {scores.n} results known by {window.asOf} · {records.length - scores.n} results unavailable at cutoff</p>
+                  <p role="status" className="text-sm text-[var(--text-secondary)]">{records.length} distinct matches · {scores.n} results on file through {window.asOf} · {records.length - scores.n} results unavailable at cutoff</p>
                 </section>
-                {records.length === 0 ? <Panel title="No eligible matches"><p className="mt-3 text-sm text-[var(--text-secondary)]">No identifiable forecasts recorded before match day in this club/date window. Change the club or dates to explore another sample.</p></Panel> : <>
-                  <Panel title="This sample, in numbers" description="Descriptive audit of archived Dixon–Coles family forecasts. These scores are not a claim of improvement or a paired closing-market comparison.">
-                    <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                      <StatTile label="Settled sample" value={String(scores.n)} size="lead" />
-                      <StatTile label="Brier (sum, 0–2)" value={number(scores.brier)} sub="Lower is better" />
-                      <StatTile label="Log loss" value={number(scores.logLoss)} sub="Natural logarithm · lower is better" />
-                      <StatTile label="Goal forecast MAE" value={number(scores.goalMae, 2)} sub={`${scores.goalN} matches with both goal expectations`} />
-                    </div>
-                    <p className="mt-4 text-xs leading-relaxed text-[var(--text-secondary)]">{scores.n < 100 ? 'Small samples can move sharply. ' : ''}Training cutoffs and immutable publication history are absent from these files. Earlier timestamps alone cannot prove a leakage-free model. Latest included result: {latestResult ?? 'Unavailable'}.</p>
+                {records.length === 0 ? <Panel title="No eligible matches"><p className="mt-3 text-sm text-[var(--text-secondary)]">No archive rows meet these date and club filters. Change the club or dates to explore another sample.</p></Panel> : <>
+                  <Panel title="Legacy archive diagnostics" description="These comparisons describe the saved picks in this sample. They are separate from the verified accuracy record.">
+                    <p className="mt-4 text-xs leading-relaxed text-[var(--text-secondary)]">{scores.n < 100 ? 'Small samples can move sharply. ' : ''}Training cutoffs and immutable publication history are absent from these files. Latest match date with a result · {latestResult ?? 'Unavailable'}.</p>
                     <details className="mt-4 border-t border-[var(--border-color)] pt-3">
                       <summary className={`flex cursor-pointer items-center ${control}`}>Calibration · {scores.n} matches</summary>
-                      <p className="my-3 text-xs text-[var(--text-secondary)]">Top-outcome confidence versus how often that outcome occurred. Five fixed bands; ties choose home, then draw, then away. ECE: {number(scores.ece)}. Empty bands are omitted.</p>
+                      <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                        <StatTile label="Results on file" value={String(scores.n)} size="lead" />
+                        <StatTile label="Brier (sum, 0–2)" value={number(scores.brier)} sub="Lower is better" />
+                        <StatTile label="Log loss" value={number(scores.logLoss)} sub="Natural logarithm · lower is better" />
+                        <StatTile label="Goal forecast MAE" value={number(scores.goalMae, 2)} sub={`${scores.goalN} matches with both goal expectations`} />
+                      </div>
+                      <p className="my-3 text-xs text-[var(--text-secondary)]">Top-outcome confidence versus how often that outcome occurred. Five fixed bands. Ties choose home, then draw, then away. ECE · {number(scores.ece)}. Empty bands are omitted.</p>
                       <ul className="space-y-3">{scores.reliability.map((b) => <li key={b.low} className="rounded-lg border border-[var(--border-color)] p-3 text-sm text-[var(--text-secondary)]">
                         <p className="font-semibold">{(b.low * 100).toFixed(0)}–{(b.high * 100).toFixed(0)}% band · {b.n} matches</p>
                         <p className="mt-1">Stated {(b.stated * 100).toFixed(1)}% · Observed {(b.observed * 100).toFixed(1)}%</p>
@@ -112,24 +112,24 @@ export function MatchEvidenceExplorer({ leagueId, today, initialFrom, initialAsO
                       <ProbabilityBar className="mt-4" probabilities={{ home: row.p[0], draw: row.p[1], away: row.p[2] }} homeLabel={row.home} awayLabel={row.away} />
                       <dl className="mt-5 grid grid-cols-2 gap-4 text-sm text-[var(--text-secondary)]">
                         <div><dt>Model goal expectation · home / away</dt><dd className="mt-1 font-mono text-lg text-[var(--text-primary)]">{row.expectedGoals.map((v) => number(v, 2)).join(' / ')}</dd></div>
-                        <div><dt>Recorded score · home / away</dt><dd className="mt-1 font-mono text-lg text-[var(--text-primary)]">{row.result ? row.result.goals.join(' / ') : 'Unavailable'}</dd></div>
+                        <div><dt>Archive score · home / away</dt><dd className="mt-1 font-mono text-lg text-[var(--text-primary)]">{row.result ? row.result.goals.join(' / ') : 'Unavailable'}</dd></div>
                       </dl>
                       <details className="mt-4 border-t border-[var(--border-color)] pt-3">
                         <summary className={`flex cursor-pointer items-center ${control}`}>Timing and model context</summary>
                         <dl className="mt-3 space-y-2 break-words text-xs text-[var(--text-secondary)]">
-                          <div><dt className="font-semibold">Forecast timestamp</dt><dd>{utc(row.recordedAt)} · {row.forecastOffsetSupplied ? 'explicit offset' : 'UTC interpretation; offset absent, 12-hour ordering guard'} · before match day; kickoff time absent</dd></div>
-                          <div><dt className="font-semibold">Result recorded (UTC)</dt><dd>{row.result ? utc(row.result.knownAt) : 'Unavailable at cutoff'}</dd></div>
+                          <div><dt className="font-semibold">Model timestamp on file</dt><dd>{row.forecastOffsetSupplied ? utc(row.recordedAt) : utc(row.recordedAt).replace(' UTC', ' · timezone missing')} · Publication timing unverified</dd></div>
+                          <div><dt className="font-semibold">Result timestamp for filtering</dt><dd>{row.result ? utc(row.result.knownAt) : 'Unavailable at cutoff'}</dd></div>
                           <div><dt className="font-semibold">Model family / identifier</dt><dd>{row.model}</dd></div>
                           <div><dt className="font-semibold">Recorded Elo · home / away</dt><dd>{row.elo.map((v) => number(v, 1)).join(' / ')}</dd></div>
-                          <div><dt className="font-semibold">Source</dt><dd>{row.source} · recorded fixture {row.id} · first eligible forecast on file</dd></div>
+                          <div><dt className="font-semibold">Source</dt><dd>{row.source} · recorded fixture {row.id} · first row passing the archive filters</dd></div>
                         </dl>
                       </details>
                     </article>)}
                   </section>
                 </>}
                 <Panel title="Coverage and limits">
-                  <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">League-wide input: {data.counts.scopedRows} rows. Excluded: {data.counts.invalid} invalid, {data.counts.timingExcluded} outside the window or without provable pre-day timing, {data.counts.conflicts} conflicting. Collapsed: {data.counts.duplicates} duplicate forecast rows. Missing or unverified results: {data.counts.resultsWithheld} distinct matches. Counts precede the club filter.</p>
-                  <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">A result may be missing because the feed is old or its timestamp/score is unverifiable. A cutoff filters the current files; it cannot recover corrections overwritten in the past. Missing minutes, shot locations, player xG and prices stay unavailable. Fantasy scoring and player rankings cannot be derived here.</p>
+                  <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">Of {data.counts.scopedRows} league rows, the archive filters excluded {data.counts.invalid} invalid rows, {data.counts.timingExcluded} outside the archive date or timing rules and {data.counts.conflicts} conflicting rows. The filters combined {data.counts.duplicates} duplicate rows. Results are missing or unverified for {data.counts.resultsWithheld} distinct matches. Counts precede the club filter.</p>
+                  <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">For filtering, timestamps without offsets are treated as UTC with a 12-hour guard for model timestamps. The cutoff filters the current files and cannot recover overwritten corrections. Missing minutes, shot locations, player xG and prices stay unavailable. Fantasy scoring and player rankings cannot be derived here.</p>
                   <div className="mt-3 flex flex-wrap gap-3"><a className={`inline-flex items-center underline ${control}`} href={api}>View source audit</a><DocsLink className={control} doc="tutorialSeason" hash="explore-match-evidence" label="How to read this evidence" /></div>
                 </Panel>
               </>}

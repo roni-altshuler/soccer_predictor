@@ -131,7 +131,7 @@ export function ProjectionMovement({
       )}
 
       <p className="mt-3.5 border-t border-[var(--border-color)] pt-3 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
-        Measured against the forecast published{' '}
+        Measured against the forecast generated{' '}
         {new Date(movement.from).toLocaleDateString('en-GB', {
           day: 'numeric',
           month: 'short',

@@ -29,14 +29,14 @@ import { cn } from '@/lib/utils'
  * Ordered by competition rather than by what its edition happens to be doing.
  * Sorting live-first reads well in the abstract and badly across a calendar:
  * some minor competition is nearly always mid-flight, so the Champions League
- * would spend most of the year below it. Live editions carry a dot instead.
+ * would spend most of the year below it. The saved status does not establish the current state.
  */
 
-const STATE: Record<string, { label: string; tone: string; live?: boolean }> = {
-  upcoming: { label: 'Starting now', tone: 'text-[var(--accent-primary)]', live: true },
-  in_progress: { label: 'In progress', tone: 'text-[var(--accent-primary)]', live: true },
-  awaiting_fixtures: { label: 'Next up', tone: 'text-[var(--accent-primary)]' },
-  awaiting_draw: { label: 'Draw not made', tone: 'text-[var(--accent-warn)]' },
+const STATE: Record<string, { label: string; tone: string }> = {
+  upcoming: { label: 'Scheduled at snapshot', tone: 'text-[var(--accent-primary)]' },
+  in_progress: { label: 'In progress at snapshot', tone: 'text-[var(--accent-primary)]' },
+  awaiting_fixtures: { label: 'Fixtures on file', tone: 'text-[var(--accent-primary)]' },
+  awaiting_draw: { label: 'No draw on file', tone: 'text-[var(--accent-warn)]' },
   completed: { label: 'Finished', tone: 'text-[var(--text-tertiary)]' },
   not_reconstructed: { label: 'Finished', tone: 'text-[var(--text-tertiary)]' },
   insufficient_history: { label: 'Not enough history', tone: 'text-[var(--text-tertiary)]' },
@@ -89,8 +89,6 @@ export function TournamentDirectory({
   className?: string
 }) {
   const entries = useMemo(() => directory(tournaments), [tournaments])
-  const liveCount = entries.filter((e) => state(e.current.status).live).length
-
   if (!entries.length) return null
 
   return (
@@ -101,7 +99,6 @@ export function TournamentDirectory({
         </h2>
         <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
           {entries.length} competitions
-          {liveCount ? ` · ${liveCount} under way` : ''}
         </span>
       </div>
 
@@ -151,18 +148,12 @@ function CompetitionCard({
       </div>
 
       <div className="mt-3 flex items-center gap-1.5">
-        {s.live ? (
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
-          />
-        ) : null}
         <span className={cn('font-mono text-[10px] uppercase tracking-[0.1em]', s.tone)}>
           {s.label}
         </span>
         {t.field ? (
           <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-            · {t.field} left in
+            · {t.field} in field
           </span>
         ) : null}
       </div>
@@ -192,7 +183,7 @@ function CardBody({ tournament: t }: { tournament: TournamentForecast }) {
     return (
       <div>
         <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
-          Fixtures published, draw not made.
+          Fixtures on file without a draw.
         </p>
         {t.next_fixture ? (
           <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">
@@ -215,7 +206,7 @@ function CardBody({ tournament: t }: { tournament: TournamentForecast }) {
 
   const live = t.status === 'upcoming' || t.status === 'in_progress'
 
-  // Finished: who won, and what the model had said about them beforehand.
+  // Historical comparisons pair the actual result with a reconstructed distribution.
   if (!live && t.actual_champion) {
     return (
       <div>
@@ -238,7 +229,7 @@ function CardBody({ tournament: t }: { tournament: TournamentForecast }) {
           ) : null}
         </div>
         <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-          {t.called_it ? 'the model made them favourite' : 'what the model gave them'}
+          {t.probability_on_actual != null ? 'Retrospective simulation' : 'No simulated probability'}
         </div>
       </div>
     )
@@ -257,7 +248,7 @@ function CardBody({ tournament: t }: { tournament: TournamentForecast }) {
   return (
     <div>
       <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-        Who lifts it
+        Archived title simulation
       </div>
       <ul className="mt-2 space-y-1.5">
         {odds.map((o) => (

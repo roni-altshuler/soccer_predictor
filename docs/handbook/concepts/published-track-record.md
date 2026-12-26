@@ -7,9 +7,14 @@ three-outcome result (home win, draw, away win), not a confidence score, a price
 comparison, or a claim about future performance. Probability ties use H, D, A
 order, as the existing evaluator does. Historical backtests stay separate.
 
+**As of 25 December 2026**, the export contained 5,041 unverified saved
+records and 93 known games without a matched forecast. Zero settled games
+qualified. No percentage can be calculated. The [other evidence
+sources](evaluation.md) have separate selection rules and denominators.
+
 ## Selection and verification
 
-The canonical rule is **last saved forecast strictly before the authoritative
+For season snapshots the selection rule is **last saved forecast strictly before the authoritative
 real kickoff, across versions**. The exporter joins all snapshots to a unique
 competition, season and home/away event before selecting the final forecast.
 It parses timezone-aware instants, rather than comparing timestamp strings.
@@ -65,6 +70,7 @@ passing synthetic contract tests does not establish a real positive cohort.
 Schema-1 artifacts are rejected rather than displaying their old percentage.
 
 `cohort=immutable_snapshot_history` explicitly names this ledger selection.
+The cohort name identifies the source and does not itself prove public visibility.
 The separate `predictions_*.json` match-pick archive and legacy `live.json`
 aggregate are not substituted or pooled. A CSV rebuild validates a private copy
 of one input byte snapshot so optional declarations cannot come from a different

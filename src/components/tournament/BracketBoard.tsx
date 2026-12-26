@@ -631,7 +631,7 @@ function TieCard({
               team={side.name}
               competitionId={competitionId}
               size="xs"
-              className={out ? 'opacity-40' : undefined}
+              className={out ? '[&:is(img)]:opacity-40' : undefined}
             />
             <span
               title={side.name}

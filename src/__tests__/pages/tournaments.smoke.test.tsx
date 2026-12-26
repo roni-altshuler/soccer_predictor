@@ -487,7 +487,7 @@ describe('TournamentsPage', () => {
     expect(
       within(seasons()).getByRole('button', { name: /2025/ }),
     ).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/Next up: 36 fixtures/i)).toBeInTheDocument()
+    expect(screen.getByText(/Also on file are 36 fixtures/i)).toBeInTheDocument()
   })
 
   it('never calls a finished edition undrawn', async () => {
@@ -504,7 +504,7 @@ describe('TournamentsPage', () => {
     // prints the final. It has no forecast because its rounds could not be
     // paired into a tree, which is a different fact from "the draw has not
     // been made", and the page used to state the wrong one of the two.
-    expect(screen.getByText(/a result, not a call/i)).toBeInTheDocument()
+    expect(screen.getByText(/Only the result is available/i)).toBeInTheDocument()
     expect(bracketRow('Chelsea')).toHaveTextContent('1')
     expect(screen.queryByText(/Draw not made/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/has not been drawn/i)).not.toBeInTheDocument()
@@ -528,10 +528,11 @@ describe('TournamentsPage', () => {
 
     // The call made BEFORE the knockout stage, next to who actually won —
     // never presented as though it were still open.
-    expect(screen.getByText(/What it said beforehand/i)).toBeInTheDocument()
-    expect(screen.getByText(/before any of it was played/i)).toBeInTheDocument()
+    expect(screen.getByText(/Retrospective title simulation/i)).toBeInTheDocument()
+    expect(screen.getByText(/information from later rounds/i)).toBeInTheDocument()
+    expect(screen.queryByText(/What it said beforehand|before any of it was played/i)).not.toBeInTheDocument()
     expect(screen.getByText('won it')).toBeInTheDocument()
-    expect(screen.getByText(/Next up: 36 fixtures of the 2026 edition/i)).toBeInTheDocument()
+    expect(screen.getByText(/Also on file are 36 fixtures of the 2026 edition/i)).toBeInTheDocument()
   })
 
   it('refuses to print odds for a tournament that has not been drawn', async () => {
@@ -577,7 +578,7 @@ describe('TournamentsPage', () => {
     expect(cards.some((t) => /Champions League/.test(t))).toBe(true)
     expect(cards.some((t) => /Copa Libertadores/.test(t))).toBe(true)
     expect(cards.some((t) => /Finished/.test(t))).toBe(true)
-    expect(cards.some((t) => /Draw not made/.test(t))).toBe(true)
+    expect(cards.some((t) => /No draw on file/.test(t))).toBe(true)
   })
 
   it('puts a live edition\'s title odds on its card', async () => {
@@ -588,7 +589,8 @@ describe('TournamentsPage', () => {
     await waitFor(() => expect(screen.getByText(/Every competition/i)).toBeInTheDocument())
 
     const card = screen.getByRole('button', { name: /Copa Libertadores/i })
-    expect(card).toHaveTextContent(/Who lifts it/i)
+    expect(card).toHaveTextContent(/Archived title simulation/i)
+    expect(document.body).not.toHaveTextContent(/Starting now|under way/i)
     expect(card).toHaveTextContent('Flamengo')
     expect(card).toHaveTextContent('23%')
   })
@@ -604,7 +606,7 @@ describe('TournamentsPage', () => {
     // 15% — and the model did NOT make them favourite, which the card says
     // rather than quietly implying the opposite.
     expect(card).toHaveTextContent('15%')
-    expect(card).toHaveTextContent(/what the model gave them/i)
+    expect(card).toHaveTextContent(/Retrospective simulation/i)
   })
 
   it('offers the biggest competitions first, whatever is live', async () => {

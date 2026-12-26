@@ -48,10 +48,9 @@ import { cn } from '@/lib/utils'
  * competition. What is genuinely pooled is printed under a heading that says
  * so, never attributed to whatever happens to be selected.
  *
- * **Historical walk-forward and live published forecasts are never mixed, and
- * never summed.** They are different samples measuring different things — one
- * retrospective and large, one prospective and often zero — and presenting
- * either as the other would be the most misleading thing this product could do.
+ * The older "live" aggregate joins saved snapshots to results. It cannot
+ * establish pre-match timing. Keep it separate from historical walk-forward
+ * tests and the strict game-level record on Accuracy.
  *
  * What this page deliberately does NOT do any more is explain itself at
  * length. Every methodology paragraph that used to live here is in
@@ -143,7 +142,7 @@ const MIN_FOR_CHART = 200
 
 type ArtifactRead<T> = { ok: true; value: T } | { ok: false }
 const READ_LABELS = {
-  evaluation: 'Published match record',
+  evaluation: 'Saved forecast aggregate',
   projections: 'League record',
   knockout: 'Tournament record',
 } as const
@@ -275,7 +274,7 @@ export default function EvaluationPage() {
       <EvidenceNavigation current="evaluation" />
       <EvidenceHeader
         title="Evaluation"
-        lede="What the model believed in each competition, and what those beliefs were worth against the yardsticks it had to beat."
+        lede="Compare historical tests with simple baselines and review older saved forecasts. Only the separate Accuracy page checks pre-match timing, fixture identity and regulation-time results for each pick."
       />
       <DocsRow
         className="mt-3"
@@ -296,14 +295,14 @@ export default function EvaluationPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[var(--text-secondary)]">Results through latest scored kickoff</dt>
+              <dt className="text-xs text-[var(--text-secondary)]">Latest kickoff in the older report</dt>
               <dd className="mt-1 text-sm font-semibold tabular-nums">
                 <EvidenceDate value={live?.last_kickoff} />
               </dd>
             </div>
           </dl>
           <p className="mt-3 text-xs text-[var(--text-secondary)]">
-            These dates cover the pooled live record. A newer report can still contain older results.
+            These dates cover the pooled saved forecast aggregate. A newer report can still contain older results.
           </p>
         </section>
       )}
@@ -330,7 +329,7 @@ export default function EvaluationPage() {
         <div className="mt-8">
           <EmptyState
             title="No evaluation has been generated here"
-            description="These are regenerable artifacts, not shipped data. Run evaluate_live, forecast_season and benchmark_knockout to populate this page."
+            description="The reports do not include any samples to show here. Check Accuracy for the separate fixture record."
           />
         </div>
       ) : (
@@ -376,7 +375,7 @@ export default function EvaluationPage() {
           <SectionRule
             label={
               layer === 'leagues'
-                ? 'Across every league'
+                ? 'Across the reported leagues'
                 : `Across all ${ties?.method?.competitions?.length ?? tournaments.length} knockout competitions`
             }
           />
@@ -411,11 +410,7 @@ function UnreadableRecord({ title }: { title: string }) {
 }
 
 /**
- * The live record for one league.
- *
- * `by_league` is only present once something has been scored; before that the
- * whole block is absent rather than a map of zeroes, and this returns null so
- * the panel says "nothing scored yet" instead of "Brier 0.00000".
+ * Display the dates supplied by the aggregate, explicitly in UTC.
  */
 function EvidenceDate({ value }: { value?: string }) {
   const date = value ? new Date(value) : null
@@ -447,37 +442,37 @@ function PooledMatchRecord({
 
       {live?.n ? (
         <Panel
-          title="Older forecast aggregate"
-          description="Separate snapshot-based aggregate. These counts and rates do not verify original pre-match timing or regulation-time eligibility. They are not pooled with Accuracy's game-level record."
+          title="Saved forecasts across leagues"
+          description="The older report does not establish kickoff timing or regulation-time results. Its scores do not count toward verified accuracy."
           right={
             <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
               {live.n.toLocaleString()} scored
             </span>
           }
         >
-          <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <StatTile label="Brier" value={live.brier?.toFixed(5) ?? '—'} size="lead" />
             <StatTile label="Log loss" value={live.log_loss?.toFixed(5) ?? '—'} />
             <StatTile label="ECE" value={live.ece?.toFixed(4) ?? '—'} />
             <StatTile
-              label="Accuracy"
+              label="Legacy agreement"
               value={live.accuracy != null ? `${(live.accuracy * 100).toFixed(1)}%` : '—'}
             />
-          </dl>
+          </div>
 
           {live.baselines ? (
             <div className="mt-4 border-t border-[var(--border-color)] pt-4">
               <div className="space-y-2.5">
                 {(() => {
                   const rows = [
-                    { label: 'This model', v: live.brier ?? 0, tone: 'accent' as const },
+                    { label: 'Saved forecasts', v: live.brier ?? 0, tone: 'accent' as const },
                     {
                       label: 'A one-in-three guess',
                       v: live.baselines!.uniform,
                       tone: 'muted' as const,
                     },
                     {
-                      label: "The sample's own base rate",
+                      label: 'Base rate from these same results',
                       v: live.baselines!.sample_base_rate,
                       tone: 'muted' as const,
                     },
@@ -499,17 +494,18 @@ function PooledMatchRecord({
 
           {live.n < MIN_FOR_CHART ? (
             <p className="mt-4 border-t border-[var(--border-color)] pt-3.5 text-[12px] leading-relaxed text-[var(--accent-warn)]">
-              {live.n} matches is too few for a reliability chart. The numbers above are
-              real; the shape of the error is not yet measurable.
+              This sample of {live.n} is too small for a reliability chart.
             </p>
           ) : live.reliability?.length ? (
             <Reliability buckets={live.reliability} />
           ) : null}
         </Panel>
       ) : (
-        <Panel title="Older forecast aggregate">
+        <Panel title="Saved forecasts across leagues">
           <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
-            No older aggregate is available. This does not establish that every saved forecast was prospective or that every finished game was covered.
+            {live?.n === 0
+              ? 'The older report contains zero scored matches.'
+              : 'The older report has no available sample size.'} See Accuracy for the separate eligibility checks.
           </p>
         </Panel>
       )}
@@ -519,18 +515,18 @@ function PooledMatchRecord({
       {store ? (
         <Panel
           title="What has been recorded"
-          description="Retained snapshot counts are storage coverage, not verified pre-match accuracy. Timing, match identity and regulation-period evidence are checked separately on Accuracy."
+          description="One fixture can have many saved snapshots. The count alone cannot establish whether a forecast was made before kickoff."
         >
-          <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <StatTile label="Snapshots" value={store.rows.toLocaleString()} />
             <StatTile label="Fixtures" value={store.fixtures.toLocaleString()} />
             <StatTile label="Model versions" value={String(store.versions)} />
             <StatTile
               label="Older aggregate count"
-              value={(live?.n ?? 0).toLocaleString()}
+              value={live?.n?.toLocaleString() ?? '—'}
               tone={live?.n ? undefined : 'muted'}
             />
-          </dl>
+          </div>
         </Panel>
       ) : null}
 
@@ -595,28 +591,28 @@ function PooledTieRecord({
 }
 
 function JoinPanel({ join }: { join: JoinReport }) {
-  const unresolved = join.unresolved_count ?? 0
+  const unresolved = join.unresolved_count
   const clubs = Object.entries(join.unresolved_clubs ?? {})
 
   return (
     <Panel
       title="Why the sample is this size"
-      description="&ldquo;Not played yet&rdquo; and &ldquo;club not recognised&rdquo; both shrink the sample. Only one means something is broken."
+      description="A missing result can mean the fixture is still ahead or the report could not match its result. Club counts refer to names the report could not resolve."
     >
-      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatTile label="Forecasts held" value={(join.snapshots ?? 0).toLocaleString()} />
-        <StatTile label="Scored" value={(join.scored ?? 0).toLocaleString()} />
+      <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <StatTile label="Forecasts held" value={join.snapshots?.toLocaleString() ?? '—'} />
+        <StatTile label="Scored" value={join.scored?.toLocaleString() ?? '—'} />
         <StatTile
-          label="Not played yet"
-          value={(join.awaiting_result ?? 0).toLocaleString()}
+          label="No result matched"
+          value={join.awaiting_result?.toLocaleString() ?? '—'}
           tone="muted"
         />
         <StatTile
-          label="Club not matched"
-          value={unresolved.toLocaleString()}
+          label="Unmatched clubs"
+          value={unresolved?.toLocaleString() ?? '—'}
           tone={unresolved ? 'accent' : 'muted'}
         />
-      </dl>
+      </div>
       {clubs.length ? (
         <ul className="mt-4 flex flex-wrap gap-1.5">
           {clubs.map(([key, n]) => (
@@ -628,11 +624,11 @@ function JoinPanel({ join }: { join: JoinReport }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : unresolved === 0 ? (
         <p className="mt-4 text-[12px] leading-relaxed text-[var(--text-tertiary)]">
-          Every club in every published forecast matched a club in the results database.
+          The older report lists zero unmatched clubs.
         </p>
-      )}
+      ) : null}
     </Panel>
   )
 }
@@ -658,7 +654,7 @@ function Reliability({ buckets }: { buckets: Bucket[] }) {
                 {(b.bin_low * 100).toFixed(0)}–{(b.bin_high * 100).toFixed(0)}%
               </span>
               <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                {b.n.toLocaleString()} forecasts
+                {b.n.toLocaleString()} outcome probabilities
               </span>
             </div>
             <div className="mt-1.5 space-y-1">

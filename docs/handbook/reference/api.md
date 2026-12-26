@@ -1,20 +1,9 @@
 # Reference — HTTP API
 
-Every route the site itself uses. They are Next.js route handlers under
-`src/app/api/`, served from the same origin as the pages.
-
-**Conventions**
-
-- All responses are JSON, HTTP **200**, including failures.
-- Failure is `{"available": false, "reason": "<sentence>"}`. A missing artifact
-  is a normal state, not a 500 — the pages render an honest empty state from
-  `reason`.
-- Artifact-backed routes read committed JSON off disk. FastAPI is not deployed
-  on Vercel, so no route here talks to a database.
-- Routes that proxy a provider are cached with `revalidate`; artifact routes are
-  `force-dynamic`.
-
----
+Selected Next.js handlers under `src/app/api/` serve the frontend.
+Check HTTP status and payload. A missing artifact can return
+`available: false` with HTTP 200. A failed read can return HTTP 503.
+Examples illustrate field shapes. Inspect the dated source for current data.
 
 ## Forecasts
 
@@ -55,7 +44,15 @@ The full season projection artifact.
 `measured` is the block `/evaluation` reads per league. A league with no
 measured block renders without a number rather than with a zero.
 
+### `GET /api/v1/season/refresh-status`
+
+Check `state`, `attempted_at` and the per-league `last_verified_at`.
+Retained schedules can be older than the forecast build.
+
 ### `GET /api/v1/season/fixtures`
+
+Dates come from the saved season file. The Lab can display reconciled
+Explorer dates for uniquely matched fixtures.
 
 | param | type | default | meaning |
 |---|---|---|---|
@@ -68,45 +65,11 @@ One fixture: 1X2, expected goals, the scoreline distribution, both Elo ratings.
 
 ### `GET /api/v1/tournaments/predictions`
 
-Forward knockout forecasts — the artifact behind `/tournaments`.
-
-```jsonc
-{
-  "available": true,
-  "method": { "states": { "in_progress": "...", "awaiting_fixtures": "..." } },
-  "tournaments": [
-    {
-      "competition_id": "uefa.champions",
-      "name": "UEFA Champions League",
-      "region": "Europe",
-      "season": 2026,
-      "status": "awaiting_fixtures",   // see the seven states below
-      "is_current": true,
-      "reason": "fixtures are published but the knockout draw ...",
-      "next_fixture": { "season": 2026, "fixtures": 12, "first_kickoff": "2026-09-16" },
-      "bracket": [
-        {
-          "depth": 3, "display": "Quarter-finals",
-          "slots": 4, "projected": false,
-          "ties": [
-            {
-              "team_a": "Arsenal", "team_a_id": 359, "team_b": "Real Madrid", "team_b_id": 86,
-              "slot": 0, "pending": true,
-              "p_team_a": 0.472, "score": null, "winner_id": null
-            }
-          ]
-        }
-      ],
-      "odds": [ { "team": "Real Madrid", "team_id": 86, "p": 0.183 } ]
-    }
-  ]
-}
-```
-
-**States:** `in_progress`, `upcoming`, `awaiting_fixtures`, `awaiting_draw`,
-`completed`, `not_reconstructed`, `insufficient_history`. The last four carry a
-`reason` and no `odds`. See
-[Read a bracket](../tutorials/read-a-bracket.md#2-the-seven-states).
+Returns the bracket archive. Read `generated_at`, `method.sims` and
+`tournaments[]`. Each edition has a competition ID, season and status.
+The `is_current` flag refers to the file's snapshot. Completed odds are
+retrospective simulations and may use later inputs. A round date cannot
+verify publication time. See [the seven states](../tutorials/read-a-bracket.md#2-the-seven-states).
 
 **Invariants** (enforced by `src/__tests__/lib/tournamentsArtifact.test.ts`
 against the artifact on disk, not a fixture):
@@ -128,54 +91,48 @@ separate claims and neither needs the other to be readable.
 
 ## Evidence
 
+### `GET /api/v1/tracking/record`
+
+This is the source for `/accuracy`. A successful read returns
+`{ available: true, record, readAt }`. Inspect the schema 2 record's
+`generatedAt`, `historyThrough`, `resultThrough` and `rows`.
+`readAt` is request time. A valid record can contain no eligible games.
+A missing record or unsupported women's ledger returns `available: false`.
+An unreadable or invalid record returns 503. See [eligibility](../concepts/published-track-record.md).
+
 ### `GET /api/v1/evaluation`
 
-```jsonc
-{
-  "available": true,
-  "generated_at": "2026-08-13T07:27:43Z",
-  "historical": { "basis": "historical_walkforward", "n": 43433, "brier": 0.59303,
-                  "log_loss": 0.99379, "accuracy": 0.51788, "ece": 0.00987,
-                  "protocol": "...", "competitions": ["eng.1", "..."] },
-  "live":       { "basis": "live_published", "n": 0, "note": "..." },
-  "join":       { "snapshots": 5041, "scored": 0, "awaiting_result": 4672,
-                  "unresolved_count": 379, "unresolved_clubs": { "esp.1:Dep. A Coruña": 38 } },
-  "snapshot_store": { "rows": 75663, "fixtures": 5041, "versions": 3, "by_version": { } },
-  "warning": "live and historical are different samples ... never add them together"
-}
-```
-
-Both records carry `basis`. **A consumer that adds them together is reporting a
-number that describes nothing**, so the shape deliberately makes it awkward.
-When `live.n` is large enough it additionally carries `reliability`,
-`baselines`, `by_league` and `by_model_version`.
+Returns `live.json`. The `historical` block covers retrospective tests and
+`live` is the legacy aggregate. `join` describes matching and
+`snapshot_store` counts saved versions. Never pool those samples or
+substitute either for the [verified record](../concepts/evaluation.md).
 
 ### `GET /api/v1/tracking/accuracy`
 
 | param | type | default |
 |---|---|---|
-| `gender` | `men` \| `women` | `men` |
+| `gender` | `M` or `F` | no gender filter |
 
-Flat pick record: `winner_accuracy`, `brier_score`,
+The monthly Matchday archive uses a different scope from the strict ledger. Fields include `winner_accuracy`, `brier_score`,
 `expected_calibration_error`, `calibration_bins`, `recent_accuracy`,
 `recent_form`, `total_predictions`, `completed_predictions`,
 `pending_predictions`, `scope`.
 
 ### `GET /api/v1/tracking/accuracy/summary`
 
-Same params, plus per-league rollup in `by_league` keyed by competition id.
+Summarises the scoped monthly archive with a `by_league` rollup keyed by league name. This route does not apply the filters above.
 
 ### `GET /api/v1/tracking/recent`
 
 | param | type | default |
 |---|---|---|
-| `gender` | `men` \| `women` | `men` |
-| `limit` | int | 20 |
+| `gender` | `M` or `F` | no gender filter |
+| `limit` | int | 50 (maximum 200) |
 | `completed_only` | bool | `false` |
 
 ### `GET /api/v1/accuracy/market` · `/baselines` · `/track-record` · `/projection-calibration`
 
-The committed benchmark artifacts: model against the closing line, the baseline
+The committed benchmark artifacts: market price benchmarks, the baseline
 ladder, per-league records (`?league=<id>` filters), and the season-projection
 calibration record.
 
@@ -213,19 +170,16 @@ listing all of them offered a table of twenty zeroes.
 Live football from ESPN. `/api/match/[id]` carries the full detail payload used
 by the match page.
 
-### `GET /api/predict/any-teams` · `/predict/head-to-head` · `/predict/cross-league`
+### On-demand predictions
 
-Run the model on a matchup that is not on a schedule.
-
----
+The POST routes `/api/predict/any-teams`, `/api/predict/head-to-head` and
+`/api/predict/cross-league` are separate from the saved archive. A response
+generated at request time is ineligible as proof of a past prediction.
 
 ## Rate limits and caching
 
-There is no authentication and no published rate limit. Provider-backed routes
-revalidate on a short window (300s for standings); artifact-backed routes are
-dynamic and cheap. If you are pulling systematically, prefer the artifacts in
-[the repository](artifacts.md) over the routes — they are the same data without
-the proxy.
+Cache behavior and upstream availability vary by route. For an audit use
+the [committed artifacts](artifacts.md) from a specific revision.
 
 ## See also
 

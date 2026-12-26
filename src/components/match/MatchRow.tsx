@@ -242,8 +242,9 @@ export function MatchRow({
       {hasAILean && (
         <div className={cn('ml-3 flex shrink-0 pr-1', compactAI ? 'flex-col items-center gap-1' : 'items-center gap-2')}>
           {compactAI ? <>
-            <span className="text-[9px] font-semibold text-[var(--text-tertiary)]">Pre-match AI</span>
-            {predictedScoreline ? <span className="rounded-md bg-[color-mix(in_srgb,var(--accent-ai)_10%,transparent)] px-2 py-1 text-xs font-semibold tabular-nums text-[var(--accent-ai)]" aria-label={`Pre-match predicted score ${predictedScoreline}`}>{predictedScoreline}</span>
+            <span className="text-[9px] font-semibold text-[var(--text-tertiary)]">Saved pick</span>
+            <span className="text-[9px] text-[var(--text-tertiary)]">Timing unverified</span>
+            {predictedScoreline ? <span className="rounded-md bg-[color-mix(in_srgb,var(--accent-ai)_10%,transparent)] px-2 py-1 text-xs font-semibold tabular-nums text-[var(--accent-ai)]" aria-label={`Saved score pick ${predictedScoreline}`}>{predictedScoreline}</span>
               : <Prob1X2 home={aiHome} draw={aiDraw} away={aiAway} compact />}
           </> : <>
           <Prob1X2 home={aiHome} draw={aiDraw} away={aiAway} className="hidden sm:flex" />

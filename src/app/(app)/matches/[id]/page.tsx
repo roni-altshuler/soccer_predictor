@@ -525,10 +525,7 @@ export default function MatchDetailPage() {
                 : match.league
             }
             model={
-              // The recorded forecast first: it is the one that was written
-              // down before kickoff and can be scored. The live prediction is
-              // the fallback, and makes neither claim.
-              match.recorded?.beforeKickoff === true ? (
+              match.recorded && match.recorded.beforeKickoff !== false ? (
                 <RecordedForecastPanel
                   recorded={match.recorded}
                   homeName={match.home_team}
@@ -537,7 +534,7 @@ export default function MatchDetailPage() {
               ) : match.prediction ? (
                 <>
                   <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-                    What the model expected
+                    Model estimate · Timing unverified
                   </h2>
                   <ProbabilityBar
                     className="mt-3"

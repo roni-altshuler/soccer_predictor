@@ -5,28 +5,8 @@ import Link from 'next/link'
 import { DocsLink } from '@/components/evidence/DocsLink'
 import { cn } from '@/lib/utils'
 
-/**
- * "How accurate is this?" — answered on the page that makes the claims.
- *
- * Two rules, both about not overstating:
- *
- *  1. **The two evaluations are never merged.** The walk-forward number is
- *     large and retrospective; the live number is small and prospective. They
- *     answer different questions and this component renders them as two
- *     separate blocks with their own sample sizes, never as one figure.
- *  2. **No market comparison.** The repository has no valid evidence that this
- *     model beats a bookmaker — its own measurements say the opposite — so
- *     nothing here claims it does.
- *
- * What it no longer carries is the explanation. Two blocks used to sit under
- * the numbers: what Brier and ECE mean, and the six feature groups that were
- * measured and dropped. Both are true and both were being read on a page about
- * one league's fixtures. They are in `docs/handbook/` now — the dropped
- * features under Models, the metrics under Scoring — and a test pins that they
- * are genuinely there, because "we moved it to the docs" is only honest if the
- * docs say it.
- */
-
+/** The API's legacy "live" field describes a result join against saved
+ * snapshots. Only the separate Accuracy ledger checks strict eligibility. */
 export interface Historical {
   available?: boolean
   n?: number
@@ -70,9 +50,17 @@ export function EvidencePanel({
         id="evidence-heading"
         className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]"
       >
-        How accurate is this?
+        Season forecast evidence
       </h2>
-      {matchday && <p className="mt-2 text-xs leading-relaxed text-[var(--text-tertiary)]">This record covers season forecasts. Match picks have a separate <Link href="/accuracy" className="text-[var(--accent-info)] underline underline-offset-2">accuracy record</Link>.</p>}
+      {matchday && (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+          Matchday picks come from a separate archive. See the{' '}
+          <Link href="/accuracy" className="text-[var(--accent-info)] underline underline-offset-2">
+            accuracy record
+          </Link>{' '}
+          for fixtures that pass the pre-match checks.
+        </p>
+      )}
 
       <div className="mt-3.5 grid gap-4 md:grid-cols-2">
         {/* ---- retrospective ------------------------------------------- */}
@@ -91,7 +79,7 @@ export function EvidencePanel({
                 />
               </dl>
               <p className="mt-2.5 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
-                Retrospective: nobody saw these numbers before those kickoffs.
+                The model replayed past seasons using earlier results.
               </p>
             </>
           ) : (
@@ -99,11 +87,14 @@ export function EvidencePanel({
           )}
         </div>
 
-        {/* ---- prospective --------------------------------------------- */}
+        {/* ---- saved snapshots --------------------------------------------- */}
         <div className="rounded-lg border border-[var(--border-color)] px-3.5 py-3">
           <h3 className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-secondary)]">
-            Live published forecasts
+            Saved forecast aggregate
           </h3>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+            This older report matched saved forecasts to results without verifying original kickoff times or regulation-time scores.
+          </p>
           {live && live.n > 0 ? (
             <>
               <dl className="mt-2.5 space-y-1.5">
@@ -113,19 +104,16 @@ export function EvidencePanel({
               </dl>
               {live.n < 100 ? (
                 <p className="mt-2.5 text-[11px] leading-relaxed text-[var(--accent-warn)]">
-                  {live.n} matches is too few to conclude anything. Shown because hiding it
-                  until it flatters us would be the wrong way round.
+                  Small sample. A few results can shift these estimates.
                 </p>
               ) : null}
             </>
           ) : live?.n === 0 ? (
             <p className="mt-2.5 text-[12px] leading-relaxed text-[var(--text-tertiary)]">
-              <span className="text-[var(--text-secondary)]">Nothing scored yet.</span> Every
-              forecast is recorded before kickoff and scored once the result lands, so this
-              number is genuinely zero rather than pending.
+              The older report contains zero scored matches.
             </p>
           ) : (
-            <p className="mt-2.5 text-[12px] text-[var(--text-tertiary)]">Live record not available.</p>
+            <p className="mt-2.5 text-[12px] text-[var(--text-tertiary)]">Saved forecast aggregate unavailable.</p>
           )}
         </div>
       </div>

@@ -40,8 +40,8 @@ belief. Brier and log loss are proper; accuracy is not.
 **Higher-rated side** — back whoever has the better Elo in a knockout tie.
 64.3% accuracy over 2,141 test ties: what an informed fan does for free.
 
-**Closing line** — the bookmaker's final price, de-vigged. The strongest public
-forecaster of a football match and therefore the hardest honest yardstick.
+**Closing line** — the final market price before kickoff. Some older
+benchmarks use earlier price columns. Verify the study's source fields.
 
 **De-vig** — removing the bookmaker's margin from a price so it can be read as a
 probability. Shin's method here.
@@ -55,21 +55,21 @@ match forecasts.
 warehouse matches, clubs and national teams, because ClubElo covers 244 clubs
 and zero national teams.
 
-**Monte Carlo (season)** — 20,000 simulations of a league's remaining fixtures.
-Every probability on a league page is a share of those simulations.
+**Monte Carlo (season)** — simulating remaining fixtures many times to
+estimate the frequency of each finish. Check the run count and source.
 
 **Strength offset** — one draw per club per simulated season, held for the whole
 season, representing correlated within-season drift (sd 45.3 Elo points).
 Without it, projections are wildly overconfident.
 
-**Bracket simulation** — the tie model run forward over a whole knockout tree to
-a champion.
+**Bracket simulation** — simulating a champion from tie probabilities.
+Reconstructed brackets can include later information.
 
-**Walk-forward** — refitting as the corpus advances, so no match is predicted by
-a model that has seen it. The protocol behind every backtest here.
+**Walk-forward** — refitting on earlier data, then testing on a later group
+of events. The resulting estimates are retrospective.
 
-**Rolling origin** — the tournament-layer equivalent: train on every previous
-season, test on the season played.
+**Rolling origin** — advancing the evaluation cutoff over successive groups.
+Season numbers alone do not enforce chronological ordering across calendars.
 
 **Permutation importance** — shuffling one feature and measuring how much the
 score degrades. What "what did it lean on" means on the evaluation page.
@@ -85,20 +85,21 @@ on.
 **Artifact** — a committed JSON file the site is served from. See
 [Artifacts](reference/artifacts.md).
 
-**Prediction snapshot** — an append-only record of a forecast, written before
-kickoff and never rewritten.
+**Prediction snapshot** — a stored season-model output keyed by fixture,
+generation time and version. Its presence alone cannot prove a pre-match call.
 
-**`final_before_kickoff`** — strictly the last snapshot generated before a
-match started. The canonical record for live evaluation.
+**Verified record** — the season snapshots that pass the
+[eligibility checks](concepts/published-track-record.md) contribute to
+Accuracy. The legacy aggregate and monthly Matchday picks stay separate.
 
-**Wave A** — the five leagues with a closing price on every fixture: England,
-Spain, Germany, Italy, France. Only these can be scored against the market.
+**Wave A** — the top divisions in England, Spain, Germany, Italy and France.
+Historical market comparisons use the subset with the required price data.
 
-**Served leagues** — the nine with a published season projection: Wave A plus
-the Netherlands, Portugal, Turkey and MLS.
+**Season coverage** — the 25 December 2026 file contains the five Wave A
+projections and completed 2026 MLS regular-season standings.
 
-**League gate** — the per-league walk-forward that admits a competition to the
-site: it must beat a blind guess, its own base rate, and always-home.
+**League gate** — a historical comparison against uniform probabilities,
+base rates and always picking home. Serving scope is tracked separately.
 
 **Train/serve skew** — a feature present in training that the serving path
 cannot populate. Once took live Brier from .5801 to .6561 while every holdout

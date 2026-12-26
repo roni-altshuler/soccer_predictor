@@ -36,8 +36,8 @@ function ModelNotes({ data }: { data: ExplorerData }) {
           <td>{m.brier.toFixed(3)}</td><td>{m.logLoss.toFixed(3)}</td><td>{(m.accuracy * 100).toFixed(1)}%</td></tr>)}</tbody>
       </table>
     </>}
-    <p>These are historical tests across the competition type. The <Link href="/accuracy">Matchday record</Link> tracks a separate model.
-      Finished games only show a forecast saved before kickoff. Coverage and available statistics vary by edition.</p>
+    <p>These are historical tests across the competition type. The <Link href="/accuracy">verified accuracy record</Link> uses separate season forecasts and regulation-time results.
+      Matchday archive entries on finished games lack verified publication timing. Coverage and available statistics vary by edition.</p>
   </details>
 }
 

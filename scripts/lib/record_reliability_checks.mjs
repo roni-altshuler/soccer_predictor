@@ -71,6 +71,10 @@ export async function checkRecordReliability({ browser, base, out }) {
       const notice = page.getByRole('status', { name: 'Evidence read failure' })
       async function ready() {
         await dates.waitFor()
+        assert.match(await dates.innerText(), /pooled saved forecast aggregate/)
+        assert.equal(await page.getByText(/live published forecasts|pooled live record/i).count(), 0)
+        const evidence = page.getByRole('navigation', { name: 'Explore model evidence' })
+        assert.equal(await evidence.getByRole('link', { name: /Prediction accuracy/ }).getAttribute('href'), '/accuracy')
         assert.equal(await dates.locator('time').nth(0).getAttribute('datetime'), evaluation.generated_at)
         assert.equal(await dates.locator('time').nth(1).getAttribute('datetime'), evaluation.live.last_kickoff)
         await page.getByText(evaluation.live.brier.toFixed(5), { exact: true }).first().waitFor()
@@ -96,12 +100,7 @@ export async function checkRecordReliability({ browser, base, out }) {
           runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] },
         })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })))
         lastAccessibility = { label, violations }
-        // Existing StatTile groups use div labels/values inside dl. Record that
-        // debt explicitly; require every other rule and the new status to pass.
-        assert(violations.every((violation) => violation.id === 'definition-list'), `${label}: unexpected accessibility rule ${JSON.stringify(violations)}`)
-        const existingGroups = label === 'evaluation-initial' ? 1 : label === 'projections-initial' ? 4
-          : ['loading', 'empty', 'error'].includes(label) ? 0 : 5
-        assert.equal(violations.flatMap((violation) => violation.targets).length, existingGroups, `${label}: existing definition groups changed`)
+        assert.deepEqual(violations, [], `${label}: evaluation accessibility`)
         const statusViolations = await page.evaluate(async () => {
           const status = document.querySelector('[aria-label="Evidence read failure"]')
           return status ? (await window.axe.run(status, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(({ id }) => id) : []
@@ -136,7 +135,7 @@ export async function checkRecordReliability({ browser, base, out }) {
       await ready(); assert.equal(await notice.count(), 0); await capture('recovered')
       state = 'partial'; await page.reload({ waitUntil: 'networkidle' }); await notice.waitFor(); await ready()
       assert.match(await notice.innerText(), /Tournament record/)
-      assert.doesNotMatch(await notice.innerText(), /Published match record/); await capture('partial')
+      assert.doesNotMatch(await notice.innerText(), /Saved forecast aggregate/); await capture('partial')
       state = 'retained'; gate = new Promise((resolve) => { release = resolve })
       const retainedRequests = Promise.all([...responses.keys()].map((path) =>
         page.waitForRequest((request) => new URL(request.url()).pathname === path)))
@@ -146,14 +145,14 @@ export async function checkRecordReliability({ browser, base, out }) {
       await page.getByRole('status', { name: 'Loading evaluation' }).waitFor()
       assert.equal(await notice.count(), 0)
       release()
-      await notice.getByText(/Couldn’t read: Published match record, League record, Tournament record\./).waitFor()
+      await notice.getByText(/Couldn’t read: Saved forecast aggregate, League record, Tournament record\./).waitFor()
       await ready()
-      assert.match(await notice.innerText(), /Published match record/); await capture('retained')
+      assert.match(await notice.innerText(), /Saved forecast aggregate/); await capture('retained')
       state = 'ready'; await retry.click(); await ready()
       await notice.waitFor({ state: 'detached' }); await capture('recovered-again')
 
       for (const [source, route, name] of [
-        ['evaluation', '/api/v1/evaluation', 'Published match record'],
+        ['evaluation', '/api/v1/evaluation', 'Saved forecast aggregate'],
         ['projections', '/api/v1/season/projections', 'League record'],
       ]) {
         state = `${source}-initial`; failedSources = new Set([route])
@@ -183,14 +182,14 @@ export async function checkRecordReliability({ browser, base, out }) {
         await retry.click()
         await notice.getByText(/Couldn’t read: Tournament record\./).waitFor()
         await ready(); await measuredReady(); await liveReady()
-        assert.equal(await page.getByText(/record couldn’t be read/).count(), 0)
+        assert.equal(await page.getByText(/(record|aggregate) couldn’t be read/).count(), 0)
         await capture(`${source}-recovered-partial`)
 
         state = `${source}-retained`; failedSources = new Set([route])
         await retry.click()
         await notice.getByText(new RegExp(`Couldn’t read: ${name}\\.`)).waitFor()
         await ready(); await measuredReady(); await liveReady()
-        assert.equal(await page.getByText(/record couldn’t be read/).count(), 0)
+        assert.equal(await page.getByText(/(record|aggregate) couldn’t be read/).count(), 0)
         await capture(`${source}-retained`)
 
         state = 'ready'; failedSources.clear(); await retry.click()

@@ -1,122 +1,61 @@
 # Evaluation
 
-Two records, never merged, and the provenance trail that makes the second one
-possible at all.
+Start with the question you want to answer. Historical tests, the legacy
+aggregate, the verified record and monthly picks are **never added together**.
 
----
+## Which record am I reading?
 
-## The two records
-
-| | historical walk-forward | live published |
+| Source | What it can establish | 25 December 2026 export |
 |---|---|---|
-| what it is | the model refit as the corpus advanced, predicting each match before seeing it | the last forecast published *before* kickoff, scored after the result |
-| sample | 43,433 matches (2026-08-13) | grows from 0 |
-| honest? | yes | yes |
-| was it public first? | **no** | **yes** |
+| `/accuracy` · `track_record.json` | Correct outcomes among eligible saved season forecasts | **0 eligible settled games**. No hit rate. |
+| `/evaluation` · `live.json → historical` | Retrospective Big Five walk-forward test, 2000–2025 | 43,433 matches, Brier .59303, accuracy 51.788%, ECE .00987 |
+| `/evaluation` · `live.json → live` | Legacy season snapshot and result matching, with weaker timing checks | 1,380 results, Brier .60714, accuracy 49.493% |
+| Matchday · `predictions_YYYY-MM.json` | Individual match picks and any recorded outcomes | Separate archive, outside the strict ledger |
 
-Both are real measurements. They answer different questions:
+The historical test uses day-grouped features and refits on earlier seasons.
+Its predictions were produced retrospectively. The older aggregate includes
+multiple model versions and scopes. The field name `live_published` does not
+prove when each match started, which result period was used, or what a
+reader saw. Neither percentage is a substitute for an empty Accuracy sample.
 
-- The walk-forward answers *"is this modelling approach any good?"* on a large
-  sample, with the discipline that nothing is fitted on data after the match it
-  predicts.
-- The live record answers *"did this website tell you the truth before
-  kickoff?"* — a much smaller sample, and the only one where the number was
-  visible to a reader in advance.
+## What counts on Accuracy?
 
-**They are never added together, and the layout of `/evaluation` is what
-enforces that** — two columns with a divider, not one stack of grey boxes. A
-combined figure would describe neither sample.
+The [verification rules](published-track-record.md) require a unique event,
+a valid model and probability triple, evidence of an earlier training cutoff,
+and the last saved forecast strictly **before kickoff** across versions.
+The verified result must cover 90 minutes plus stoppage time. Extra time and
+shootouts answer a different question. Exact scorelines have a separate
+denominator and require an original score prediction for the same period.
 
-A live `n` of 40 is reported as 40. A live `n` of 0 is reported as 0, with the
-reason. It is never quietly backfilled with the walk-forward number.
+The December export covers 261,168 snapshot rows for 5,041 fixture IDs.
+It reports 5,041 unverified saved records and 93 known games with no matching
+forecast. These count different things. None of the unverified records
+establishes a verified win or loss. A recent export timestamp establishes
+when the file was built, even when `resultThrough` is null.
 
-### Why the live record can be legitimately empty
+## How a saved pick differs from a snapshot
 
-The live column is scoped to the *serving* model in the *covered* competitions.
-When either changes — a new default model, a re-scoped league list, a season
-boundary — the intersection can be empty, and that is the correct state rather
-than a failure. The site says so explicitly and shows what has been recorded
-and is waiting to be scored.
+The season pipeline stores snapshots under
+`(fixture_uid, generated_at, model_version)`. The writer uses
+`INSERT OR IGNORE` so a later run can add another snapshot. This protects
+an existing key in that writer. It cannot prove publication, actual kickoff,
+or uninterrupted history across imports and exports. The older
+`final_before_kickoff` lookup alone cannot verify eligibility.
 
----
+The scheduled Matchday publisher keeps the first eligible pick per ESPN
+event across monthly files. A later result can settle that pick. The new
+write guard leaves gaps and earlier timestamps intact. Do not reconstruct
+missing picks from today's model. Season Explorer also has its own rolling
+forecast file and historical tests.
 
-## Prediction snapshots — the provenance record
+## What about knockout competitions?
 
-`services/forecast/snapshots.py`, table `prediction_snapshots`.
-
-**Append-only.** Keyed `(fixture_uid, generated_at, model_version)`, written
-with `INSERT OR IGNORE`. A test reads the module's own source to assert it
-contains no `UPDATE`, no `DELETE` and no `INSERT OR REPLACE`. Without that, a
-forecast that moved would quietly become the forecast we claim to have made.
-
-`final_before_kickoff()` is the canonical evaluation record: strictly the last
-forecast generated **before** kickoff.
-
-- Not the first — that would be stale.
-- Never one generated after the match — that is not a forecast, and it would
-  flatter the model.
-
-As of 2026-08-13 the store held 75,663 snapshot rows over 5,041 fixtures across
-3 model versions.
-
-The warehouse is gitignored, so the snapshot table is exported to a release
-asset each run **and restored from that same asset at the start of every run**.
-The artifact each run downloads is republished by jobs that know nothing about
-forecasts, so without the restore an export would replace the whole history with
-one run's, and the append-only table would be one run deep forever.
-
----
-
-## The join is by team id, not by name
-
-A snapshot's club name comes from the schedule source ("Wolves", "Gladbach",
-"Man Utd"); a result's comes from the warehouse ("Wolverhampton Wanderers",
-"Borussia Mönchengladbach", "Manchester United").
-
-Rehearsed against a full season, a **name** join scored 68.9% of fixtures —
-Bundesliga 23.4%, Premier League 41.1% — and dropped the rest silently. The live
-sample would merely have looked small. Resolving both sides through canonical
-names, a curated alias table and the canonical layer's fixture-graph aliases:
-same rehearsal, **99.6%**.
-
-Unmatched clubs are **counted and named** in the payload and on the page.
-"Not played yet" and "we no longer recognise this club" both shrink the sample
-and only one of them means something is broken.
-
----
-
-## What `/evaluation` shows, per competition
-
-The page is organised by competition because that is the unit the evidence
-exists in. For each one:
-
-- **What it believed** — the walk-forward record for that competition alone,
-  with the baselines it had to beat to appear on the site at all.
-- **What it has published** — the live record for that competition, or an
-  honest empty state.
-- **Where the error is** — calibration bands, once the sample is large enough
-  to have a shape.
-- **What it leaned on** — for the knockout layer, permutation importance over
-  the tie features.
-
-Competition-level records vary widely and the site shows them per competition
-rather than flattening to one headline. Measured 2026-08-13, walk-forward Brier
-per league: por.1 .56873, ned.1 .57010, eng.1 .58266 … tur.1 .60377, usa.1
-.62101. **Each competition carries its own measured block** rather than
-inheriting the .59303 pooled figure, which was measured on the top five only.
-
----
-
-## What `/accuracy` shows
-
-The published-pick record: every pick this site has made, scored against the
-final result, with per-league and per-confidence breakdowns and the recent feed.
-Same design language as `/evaluation`, different question — `/evaluation` is
-about the *model*, `/accuracy` is about the *picks*.
-
-Rates below their minimum sample lose their verdict chips rather than their
-context, and a section whose data is missing renders nothing rather than
-rendering a zero.
+The tie benchmark splits on season numbers, which overlap across calendars.
+The trophy simulation reconstructs actual brackets and uses later round dates
+for features such as ratings and recent form. These inputs can include results
+unknown at the opening round. Read the 85-tournament backtest and finished
+editions as [retrospective reconstructions](models.md#4-trophy--bracket-simulation).
+A round date cannot establish when a probability was saved.
 
 ## See also
 

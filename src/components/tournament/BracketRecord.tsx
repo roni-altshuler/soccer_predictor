@@ -74,7 +74,7 @@ export function BracketRecord({
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-          Who lifts the trophy
+          Historical trophy reconstruction
         </h2>
         <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
           {summary.n_tournaments} tournaments simulated
@@ -83,7 +83,7 @@ export function BracketRecord({
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Stat
-          label="Called the winner"
+          label="Winner ranked first"
           value={`${(summary.top1_hit_rate.model * 100).toFixed(1)}%`}
           note={`vs ${(summary.top1_hit_rate.highest_rated * 100).toFixed(1)}% for the highest-rated team`}
           accent
@@ -101,9 +101,8 @@ export function BracketRecord({
       </div>
 
       <p className="mt-4 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-        Every tournament is simulated 20,000 times from the first knockout round, with the
-        model refit on the seasons strictly before it — never on the tournament it is
-        predicting. It named the eventual winner outright in{' '}
+        The simulations use observed draws and can include team information from later rounds.
+        They cannot establish a pre-tournament hit rate. The eventual winner ranked first in{' '}
         <span className="text-[var(--text-primary)]">
           {hits.length} of {events.length}
         </span>
@@ -112,7 +111,7 @@ export function BracketRecord({
 
       <div className="mt-5 border-t border-[var(--border-color)] pt-4">
         <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-          Every tournament, and what it said
+          Simulated chances by edition
         </h3>
         <div className="mt-3 max-h-[26rem] overflow-y-auto overflow-x-auto">
           <table className="w-full min-w-[420px] border-collapse font-mono text-[12px] tabular-nums">
@@ -121,7 +120,7 @@ export function BracketRecord({
                 <th className="pb-1.5 pr-3 font-medium">Tournament</th>
                 <th className="pb-1.5 pr-3 text-right font-medium">Field</th>
                 <th className="pb-1.5 pr-3 text-right font-medium">P(winner)</th>
-                <th className="pb-1.5 text-right font-medium">Called it</th>
+                <th className="pb-1.5 text-right font-medium">Winner rank</th>
               </tr>
             </thead>
             <tbody>
@@ -149,11 +148,11 @@ export function BracketRecord({
                   </td>
                   <td className="py-1.5 text-right">
                     {e.model_top1_hit === 1 ? (
-                      <span className="text-[var(--accent-primary)]">yes</span>
+                      <span className="text-[var(--accent-primary)]">first</span>
                     ) : e.model_top3_hit === 1 ? (
                       <span className="text-[var(--accent-warn)]">top 3</span>
                     ) : (
-                      <span className="text-[var(--text-tertiary)]">no</span>
+                      <span className="text-[var(--text-tertiary)]">outside top 3</span>
                     )}
                   </td>
                 </tr>
@@ -162,10 +161,8 @@ export function BracketRecord({
           </table>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
-          P(winner) is the probability the model gave the team that actually won, before the
-          knockout stage started. UEFA drew the Champions League quarter-finals and
-          semi-finals openly before 2023-24, so for those seasons the bracket is held fixed
-          rather than redrawn — which understates the spread slightly.
+          P(winner) is the simulated share of titles won by the eventual champion.
+          The starting round identifies the bracket being replayed. It does not date a published prediction.
         </p>
       </div>
     </section>

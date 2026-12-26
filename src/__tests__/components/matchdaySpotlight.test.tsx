@@ -11,13 +11,16 @@ it('switches the match centre link with the selected fixture', async () => {
   render(<MatchdaySpotlight matches={[match, { ...match, id: '2', home_team: 'Liverpool', away_team: 'Everton' }]} />)
   await userEvent.click(screen.getByRole('button', { name: /Liverpool v Everton/ }))
   expect(screen.getByRole('link', { name: /Match centre/ })).toHaveAttribute('href', '/matches/2')
-  expect(screen.getByText('Pre-match forecast')).toBeInTheDocument()
+  await userEvent.click(screen.getByText('Forecast details'))
+  expect(screen.getByText(/Publication timing is unverified/)).toBeVisible()
+  expect(screen.queryByText(/Pre-match forecast/i)).not.toBeInTheDocument()
+  expect(screen.getByText('Saved pick · Monthly archive')).toBeInTheDocument()
 })
 
 it('omits invalid probabilities from spotlight and list rather than inventing a forecast', () => {
   const invalid = { ...match, ai_home_prob: 3, predicted_scoreline: '2-0' }
   render(<><MatchdaySpotlight matches={[invalid]} /><MatchRow match={invalid} /></>)
-  expect(screen.queryByText('Pre-match forecast')).not.toBeInTheDocument()
+  expect(screen.queryByText('Saved pick · Monthly archive')).not.toBeInTheDocument()
   expect(screen.queryByText(/2-0/)).not.toBeInTheDocument()
   expect(screen.queryByText(/300/)).not.toBeInTheDocument()
 })
@@ -30,15 +33,17 @@ it('does not turn missing live scores into a goalless match', () => {
 
 it('labels a supplied compact forecast separately from the actual live score', () => {
   render(<MatchRow compactAI match={{ ...match, status: 'live', home_score: 2, away_score: 3, predicted_scoreline: '1-1' }} />)
-  expect(screen.getByText('Pre-match AI')).toBeInTheDocument()
-  expect(screen.getByLabelText('Pre-match predicted score 1-1')).toBeInTheDocument()
+  expect(screen.getByText('Timing unverified')).toBeInTheDocument()
+  expect(screen.queryByText(/Pre-match AI/i)).not.toBeInTheDocument()
+  expect(screen.getByText('Saved pick')).toBeInTheDocument()
+  expect(screen.getByLabelText('Saved score pick 1-1')).toBeInTheDocument()
   expect(screen.getByText('2')).toBeInTheDocument()
   expect(screen.getByText('3')).toBeInTheDocument()
 })
 
 it('does not show a compact AI pick without valid model probabilities', () => {
   render(<MatchRow compactAI match={{ ...match, ai_home_prob: null, predicted_scoreline: '2-0' }} />)
-  expect(screen.queryByText('Pre-match AI')).not.toBeInTheDocument()
+  expect(screen.queryByText('Saved pick')).not.toBeInTheDocument()
   expect(screen.queryByText('2-0')).not.toBeInTheDocument()
 })
 
@@ -46,5 +51,5 @@ it('uses the existing outcome probability cell when no scoreline was supplied', 
   render(<MatchRow compactAI match={match} />)
   expect(screen.getByLabelText('Model outcome probabilities')).toBeInTheDocument()
   expect(screen.getByText('60')).toBeInTheDocument()
-  expect(screen.queryByLabelText(/Pre-match predicted score/)).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/Saved score pick/)).not.toBeInTheDocument()
 })

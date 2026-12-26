@@ -50,7 +50,7 @@ function Prediction({ game }: { game: Game }) {
   const best = forecast.p.indexOf(Math.max(...forecast.p))
   const explorer = forecast.model.startsWith('explorer-')
   return <section className={s.block}>
-    <h3><Sparkles size={16} />Pre-match forecast <small>{explorer ? 'Explorer AI' : 'Matchday'}</small></h3>
+    <h3><Sparkles size={16} />Saved forecast <small>{explorer ? 'Explorer AI' : 'Matchday'}</small></h3>
     <div className={s.meter} aria-hidden>{forecast.p.map((v, i) => <i key={i} style={{ flex: v }} />)}</div>
     <div className={s.odds}>
       {labels.map((label, i) => {
@@ -60,11 +60,11 @@ function Prediction({ game }: { game: Game }) {
       })}
     </div>
     <p aria-live="polite">{score
-      ? (best === result ? 'The most likely outcome came through.' : 'The result went against the model’s top pick.')
+      ? 'The result is shown for comparison. This forecast is ungraded because its timing and scoring period are unverified.'
       : pick === undefined ? 'Tap an outcome to compare your pick with the model.'
         : (pick === best ? 'You picked the model’s favourite. ' : 'You went against the model’s favourite. ') +
           'It gives your pick a ' + percent(forecast.p[pick]) + ' chance.'}</p>
-    <small>Saved {matchDate(forecast.asOf)} · {explorer ? 'Includes extra time. Excludes shootouts.' : 'Recorded before match day.'}</small>
+    <small>{explorer ? `Model date ${matchDate(forecast.asOf)} · Includes extra time. Excludes shootouts.` : 'Matchday archive · Original publication time unverified.'}</small>
   </section>
 }
 

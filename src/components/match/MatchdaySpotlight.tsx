@@ -69,9 +69,10 @@ export function MatchdaySpotlight({ matches, hrefFor = fixtureHref }: { matches:
             <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-semibold text-[var(--text-secondary)] sm:px-4">Forecast details</summary>
             <div className="border-t border-[var(--border-color)] p-3 sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
-              <span>Pre-match forecast</span>
+              <span>Saved pick · Monthly archive</span>
               {match.predicted_scoreline && <span className="text-[var(--accent-info)]">Score pick {match.predicted_scoreline}</span>}
             </div>
+            <p className="mb-3 text-xs text-[var(--text-secondary)]">Publication timing is unverified. This pick is outside the accuracy record.</p>
             <ProbBar home={probabilities.home!} draw={probabilities.draw!} away={probabilities.away!} />
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {([['Home win', probabilities.home], ['Draw', probabilities.draw], ['Away win', probabilities.away]] as const).map(([label, value]) => (

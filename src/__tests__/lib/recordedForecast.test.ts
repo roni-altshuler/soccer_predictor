@@ -2,16 +2,6 @@ import { promises as fs } from 'fs'
 import os from 'os'
 import path from 'path'
 
-/**
- * The forecast on file, and whether it may be shown beside a result.
- *
- * The panel this feeds makes one claim — "we said this, first" — and the claim
- * is worth nothing unless the ordering is provable from the record. So the
- * tests that matter here are the refusals: no row, no panel; no timestamp, no
- * timing claim; a stamp after kickoff is reported as such rather than quietly
- * counted.
- */
-
 let dir: string
 let cwd: jest.SpyInstance
 
@@ -61,83 +51,68 @@ afterEach(async () => {
 })
 
 describe('recordedForecast', () => {
-  it('returns the forecast and scores it against the result', async () => {
+  const ungraded = { calledIt: null, pActual: null, brier: null, hoursBeforeKickoff: null }
+
+  it('preserves saved probabilities and consistent result facts without certifying an earlier generation timestamp', async () => {
     await write('predictions_2026-05.json', [row()])
     const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-
-    expect(got.p).toEqual([0.62, 0.22, 0.16])
-    expect(got.outcome).toBe('home')
-    expect(got.calledIt).toBe(true)
-    expect(got.pActual).toBeCloseTo(0.62, 5)
-    // Summed over three outcomes — the scale every number in CLAUDE.md uses.
-    expect(got.brier).toBeCloseTo(0.38 ** 2 + 0.22 ** 2 + 0.16 ** 2, 6)
-  })
-
-  it('marks a forecast that did not call it, without hiding it', async () => {
-    await write('predictions_2026-05.json', [row({ actual_winner: 'away' })])
-    const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.calledIt).toBe(false)
-    expect(got.pActual).toBeCloseTo(0.16, 5)
-  })
-
-  it('proves the forecast predates kickoff, in hours', async () => {
-    await write('predictions_2026-05.json', [row()])
-    const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.beforeKickoff).toBe(true)
-    expect(got.hoursBeforeKickoff).toBeCloseTo(31.5, 1)
-  })
-
-  it('reports a stamp AFTER kickoff as such rather than swallowing it', async () => {
-    // The panel refuses to draw on this. Returning null here instead would
-    // hide the fact that a post-hoc number exists in the record at all.
-    await write('predictions_2026-05.json', [
-      row({ prediction_timestamp: '2026-05-02T18:00:00+00:00' }),
-    ])
-    const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.beforeKickoff).toBe(false)
-  })
-
-  it('claims nothing about timing when it cannot', async () => {
-    await write('predictions_2026-05.json', [row({ prediction_timestamp: '' })])
-    const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.beforeKickoff).toBeNull()
-    expect(got.hoursBeforeKickoff).toBeNull()
-  })
-
-  it('leaves an unplayed fixture unscored rather than scoring it as a loss', async () => {
-    await write('predictions_2026-05.json', [row({ actual_winner: null })])
-    const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.outcome).toBeNull()
-    expect(got.brier).toBeNull()
-    expect(got.calledIt).toBeNull()
-    expect(got.pActual).toBeNull()
-  })
-
-  it('has nothing to say about a fixture it never forecast', async () => {
-    await write('predictions_2026-05.json', [row()])
-    const { recordedForecast } = await load()
+    expect(await recordedForecast('401879301', KICKOFF)).toMatchObject({
+      p: [0.62, 0.22, 0.16], outcome: 'home', homeGoals: 3, awayGoals: 0,
+      recordedAt: row().prediction_timestamp, beforeKickoff: null, ...ungraded,
+    })
     expect(await recordedForecast('999999', KICKOFF)).toBeNull()
   })
 
-  it('refuses a row whose probabilities are unusable', async () => {
-    await write('predictions_2026-05.json', [row({ predicted_draw: null })])
-    const { recordedForecast } = await load()
-    expect(await recordedForecast('401879301', KICKOFF)).toBeNull()
-  })
+  it.each(['', '2026-05-02', '2026-05-02T18:00:00', '2026-05-02T23:00:00+02:72'])(
+    'keeps timing unknown for an incomplete or invalid clock %s', async (timestamp) => {
+      await write('predictions_2026-05.json', [row({ prediction_timestamp: timestamp })])
+      const { recordedForecast } = await load()
+      expect(await recordedForecast('401879301', KICKOFF)).toMatchObject({ beforeKickoff: null, ...ungraded })
+    },
+  )
 
-  it('takes the later month when a fixture was forecast twice', async () => {
-    // The later file is the one that was served.
-    await write('predictions_2026-04.json', [row({ predicted_home_win: 0.1, predicted_draw: 0.1, predicted_away_win: 0.8 })])
-    await write('predictions_2026-05.json', [row()])
+  it.each(['2026-05-02T18:30:00+02:00', '2026-05-02T16:31Z'])(
+    'rules out a timestamp at or after kickoff %s only with two explicit clocks', async (timestamp) => {
+      await write('predictions_2026-05.json', [row({ prediction_timestamp: timestamp })])
+      const { recordedForecast } = await load()
+      expect(await recordedForecast('401879301', KICKOFF)).toMatchObject({ beforeKickoff: false, ...ungraded })
+      expect(await recordedForecast('401879301', '2026-05-02')).toMatchObject({ beforeKickoff: null, ...ungraded })
+    },
+  )
+
+  it.each([{ actual_winner: null }, { actual_winner: 'away' }, { actual_home_goals: -1 }, { actual_home_goals: 1.5 }])(
+    'withholds incomplete or inconsistent result facts %p', async (overrides) => {
+      await write('predictions_2026-05.json', [row(overrides)])
+      const { recordedForecast } = await load()
+      expect(await recordedForecast('401879301', KICKOFF)).toMatchObject({
+        outcome: null, homeGoals: null, awayGoals: null, ...ungraded,
+      })
+    },
+  )
+
+  it.each([{ predicted_draw: null }, { predicted_home_win: -0.1 }, { predicted_draw: 0.225 },
+    { predicted_home_win: 1.24, predicted_draw: 0.44, predicted_away_win: 0.32 }])(
+    'rejects unusable probability triples %p', async (overrides) => {
+      await write('predictions_2026-05.json', [row(overrides)])
+      const { recordedForecast } = await load()
+      expect(await recordedForecast('401879301', KICKOFF)).toBeNull()
+    },
+  )
+
+  it('normalizes small rounding drift', async () => {
+    await write('predictions_2026-05.json', [row({ predicted_home_win: 0.6201 })])
     const { recordedForecast } = await load()
     const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.p[0]).toBeCloseTo(0.62, 5)
+    expect(got.p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
+    expect(got.p[0]).toBeCloseTo(0.6201 / 1.0001, 6)
+  })
+
+  it('keeps both archive rows without arbitrarily choosing one pick for a repeated fixture', async () => {
+    await write('predictions_2026-04.json', [row({ predicted_home_win: 0.1, predicted_draw: 0.1, predicted_away_win: 0.8 })])
+    await write('predictions_2026-05.json', [row()])
+    const { recordedForecast, readPredictionArchive } = await load()
+    expect(await recordedForecast('401879301', KICKOFF)).toBeNull()
+    expect((await readPredictionArchive()).entries).toHaveLength(2)
   })
 
   it('survives a corrupt month without losing the others', async () => {
@@ -149,15 +124,5 @@ describe('recordedForecast', () => {
     await write('predictions_2026-05.json', [row()])
     const { recordedForecast } = await load()
     expect(await recordedForecast('401879301', KICKOFF)).not.toBeNull()
-  })
-
-  it('renormalises a triple that drifted off 1', async () => {
-    await write('predictions_2026-05.json', [
-      row({ predicted_home_win: 1.24, predicted_draw: 0.44, predicted_away_win: 0.32 }),
-    ])
-    const { recordedForecast } = await load()
-    const got = (await recordedForecast('401879301', KICKOFF))!
-    expect(got.p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
-    expect(got.p[0]).toBeCloseTo(0.62, 5)
   })
 })

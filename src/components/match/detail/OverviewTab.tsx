@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, CheckCircle2, MapPin, MessageSquareText, Scale, Sparkles, Swords, Zap } from 'lucide-react'
+import { CalendarDays, MapPin, MessageSquareText, Scale, Sparkles, Swords } from 'lucide-react'
 
 import { EventTimeline } from '@/components/match/EventTimeline'
 import BettingIntelligence from '@/components/match/BettingIntelligence'
@@ -15,7 +15,7 @@ import { NarrativeCard } from '@/components/viz'
 import MatchWeather from '@/components/weather/MatchWeather'
 import { cn } from '@/lib/utils'
 
-import { adaptMatchPrediction, getPredictionVerdict } from './adaptPrediction'
+import { adaptMatchPrediction } from './adaptPrediction'
 import { buildModelInsights } from './insights'
 import { MATCH_EVENTS_ANCHOR_ID, MatchStory } from './MatchStory'
 import { MomentumRiver } from './MomentumRiver'
@@ -35,11 +35,9 @@ interface OverviewTabProps {
 
 function CompactAIPickCard({
   match,
-  isFinished,
   onSelectTab,
 }: {
   match: MatchDetails
-  isFinished: boolean
   onSelectTab: (tab: DetailTab) => void
 }) {
   const p = match.prediction
@@ -49,8 +47,6 @@ function CompactAIPickCard({
   if (!adapted) return null
   const scoreline = adapted.most_likely_score?.score
   const confidence = adapted.confidence?.overall
-
-  const verdict = isFinished ? getPredictionVerdict(match) : null
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)]">
@@ -82,24 +78,9 @@ function CompactAIPickCard({
           </button>
         </div>
 
-        {verdict && verdict.message && (
-          <div className="mt-3 border-t border-[var(--border-color)] pt-3">
-            <p
-              className={cn(
-                'inline-flex w-full items-center justify-center gap-1.5 text-center text-xs font-semibold',
-                verdict.type === 'exact'
-                  ? 'text-[var(--accent-primary)]'
-                  : verdict.type === 'close'
-                    ? 'text-[var(--accent-warn)]'
-                    : 'text-[var(--text-tertiary)]'
-              )}
-            >
-              {verdict.type === 'exact' && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}
-              {verdict.type === 'close' && <Zap className="h-3.5 w-3.5" aria-hidden />}
-              {verdict.message}
-            </p>
-          </div>
-        )}
+        <p className="mt-3 border-t border-[var(--border-color)] pt-3 text-xs text-[var(--text-secondary)]">
+          Timing unverified. This estimate is outside the verified accuracy record.
+        </p>
       </div>
     </div>
   )
@@ -525,7 +506,7 @@ export function OverviewTab({ match, isFinished, isScheduled, onSelectTab }: Ove
   if (isScheduled) {
     return (
       <div className="space-y-6">
-        <CompactAIPickCard match={match} isFinished={false} onSelectTab={onSelectTab} />
+        <CompactAIPickCard match={match} onSelectTab={onSelectTab} />
         <KeyMatchFactors
           homeTeam={match.home_team}
           awayTeam={match.away_team}
@@ -615,7 +596,7 @@ export function OverviewTab({ match, isFinished, isScheduled, onSelectTab }: Ove
         />
       )}
 
-      <CompactAIPickCard match={match} isFinished={isFinished} onSelectTab={onSelectTab} />
+      <CompactAIPickCard match={match} onSelectTab={onSelectTab} />
 
       <PlayerOfTheMatchCard match={match} isFinished={isFinished} />
 
