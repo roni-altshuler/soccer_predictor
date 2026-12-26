@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T12:49:41.098127",
-  "total_predictions_analyzed": 2324,
-  "overall_accuracy": 0.4587,
+  "generated_at": "2026-12-26T18:40:50.149113",
+  "total_predictions_analyzed": 2329,
+  "overall_accuracy": 0.4594,
   "by_league": {
     "La Liga": {
       "predictions": 336,
@@ -32,26 +32,26 @@
       }
     },
     "Premier League": {
-      "predictions": 341,
-      "accuracy": 0.4076,
-      "brier_score": 0.6687,
-      "scoreline_rate": 0.1026,
-      "actual_draw_rate": 0.3109,
-      "predicted_draw_rate": 0.2754,
-      "draw_rate_adjustment": 0.01064,
-      "actual_home_win_rate": 0.393,
-      "predicted_home_win_rate": 0.4224,
-      "home_adv_adjustment": -0.00589,
-      "avg_goals_diff": -0.311,
-      "goals_scale_adjustment": -0.01557,
+      "predictions": 346,
+      "accuracy": 0.4133,
+      "brier_score": 0.6661,
+      "scoreline_rate": 0.104,
+      "actual_draw_rate": 0.3092,
+      "predicted_draw_rate": 0.2743,
+      "draw_rate_adjustment": 0.01048,
+      "actual_home_win_rate": 0.3931,
+      "predicted_home_win_rate": 0.4218,
+      "home_adv_adjustment": -0.00574,
+      "avg_goals_diff": -0.335,
+      "goals_scale_adjustment": -0.01673,
       "confidence_calibration": {
         "high": {
-          "count": 112,
-          "accuracy": 0.4821
+          "count": 115,
+          "accuracy": 0.487
         },
         "medium": {
-          "count": 219,
-          "accuracy": 0.379
+          "count": 221,
+          "accuracy": 0.3846
         },
         "low": {
           "count": 10,
