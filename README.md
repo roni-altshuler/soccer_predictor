@@ -10,13 +10,17 @@
 
 </div>
 
-**Live demo.** Matchday, Forecast Lab and Accuracy open the last public release. This repository includes revised forecast labels, checks on the first saved Matchday pick and a corrected handbook. These changes await a separate site release.
+**[Köln 1–2 Bayern Munich · 27 May 2023](https://pitchverse.vercel.app/explore?competition=ger.1&season=2022&match=2023-05-27-122-32)**
 
-**Archived lineups · local preview only.** [Run locally](#run-locally), then choose **Explore → [Köln vs Bayern · 2022/23 lineups](http://localhost:3000/explore?competition=ger.1&season=2022&match=2023-05-27-122-32)**. Seven match sheets cover 207 players. Only Köln–Bayern includes a shot map with expected goals (xG). It uses recorded events and contains no live feed or footage. [Deutsche Fußball Liga (DFL) · Bassek et al. (2025)](docs/DFL_MATCH_SHEETS.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Select **Jump to match sheet**, then **Shot map & expected goals**. Turn on **Exclude penalties** to see Köln’s expected goals (xG) drop from 1.33 to 0.56.
 
-> **Forecast record · 25 December 2026**
+Seven archived match sheets from Germany’s 2022/23 Bundesliga and 2. Bundesliga cover 207 players. Only Köln–Bayern includes a shot map. It shows 21 shots with approximate locations and DFL xG. The separate season archive counts 20 attempts. The sample excludes live rosters, player tracking and footage.
+
+Adapted from Deutsche Fußball Liga (DFL) data · [Bassek et al. (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11787359/) · [Source files and changes](docs/DFL_MATCH_SHEETS.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+> **Public forecast record · 25 December 2026 snapshot**
 >
-> No settled games qualified for a verified hit rate. The [saved record](backend/data/evaluation/track_record.json) contains 5,041 unverified entries and 93 games without a matched forecast.
+> **Zero settled forecasts qualified for a verified hit rate.** The [released ledger](https://github.com/roni-altshuler/soccer_predictor/blob/92c52880420ae14772c0df53d9fd37cd30573c73/backend/data/evaluation/track_record.json) contains 5,041 unverified entries and 93 games without a matched forecast.
 
 ## Try a match
 
@@ -32,13 +36,13 @@ The season model uses team ratings, form and logistic regression to estimate hom
 
 **Historical benchmark.** On [5,237 domestic matches with prices](backend/data/diagnostics/baseline_ladder.json), a Dixon–Coles model refitted monthly using earlier matches scored 0.5890 on the summed three-outcome Brier score. The market reference scored 0.5749. Lower is better. This comparison measures historical performance on that sample only.
 
-**Verified accuracy.** Each counted game needs a matching forecast saved before verified kickoff and evidence for the result after 90 minutes plus stoppage time. Extra time and shootouts are excluded. A generation time alone cannot prove when a forecast was public. The older 1,380-result aggregate and retrospective tests stay separate. [Eligibility rules](docs/handbook/concepts/published-track-record.md) · [Evaluation](docs/handbook/concepts/evaluation.md) · [Scoring](docs/handbook/concepts/scoring.md)
+**Verified accuracy.** Each counted game needs a matching forecast saved before verified kickoff and evidence for the result after 90 minutes plus stoppage time. Extra time and shootouts are excluded. A generation time alone cannot prove when a forecast was public. Legacy results and retrospective tests stay separate. [Eligibility rules](docs/handbook/concepts/published-track-record.md) · [Evaluation](docs/handbook/concepts/evaluation.md) · [Scoring](docs/handbook/concepts/scoring.md)
 
 ## Data and limitations
 
 ESPN supplies fixtures, scores and match details. FBref provides schedule and historical inputs. Historical results and prices also come from football-data.co.uk. OpenFootball supplies historical results for rebuilds. Availability and permitted uses vary by source.
 
-The [25 December schedule check](backend/data/predictions/season_refresh_status.json) stopped after an HTTP 403. The last verified schedules in that report date to 11 August 2026. Live scores can change while bundled forecasts remain at the last release. Check the snapshot date against the match you are viewing.
+The [schedule check in the public release](https://github.com/roni-altshuler/soccer_predictor/blob/92c52880420ae14772c0df53d9fd37cd30573c73/backend/data/predictions/season_refresh_status.json) stopped after an HTTP 403. It lists 11 August 2026 as the last verified date for all six leagues. [Schedule updates in this repository](backend/data/predictions/season_refresh_status.json) can be newer than the website. Check the forecast date before using a fixture.
 
 [Coverage and gaps](docs/handbook/concepts/data.md) · [Source rights](docs/SOURCE_RIGHTS.md) · [Saved artifacts](docs/handbook/reference/artifacts.md)
 
