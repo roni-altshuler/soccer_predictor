@@ -28,6 +28,7 @@ import type { TournamentForecast } from '@/components/tournament/TournamentPicke
 
 export default function TournamentsPage() {
   const [forecasts, setForecasts] = useState<TournamentForecast[]>([])
+  const [snapshot, setSnapshot] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [openId, setOpenId] = useState<string | null>(null)
   const [year, setYear] = useState<number | null>(null)
@@ -65,9 +66,12 @@ export default function TournamentsPage() {
     let live = true
     fetch('/api/v1/tournaments/predictions', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { tournaments: [] }))
-      .then((p: { tournaments?: TournamentForecast[] }) => {
+      .then((p: { tournaments?: TournamentForecast[]; generated_at?: string }) => {
         if (!live) return
         setForecasts(p.tournaments ?? [])
+        if (p.generated_at && Number.isFinite(Date.parse(p.generated_at))) {
+          setSnapshot(new Date(p.generated_at).toISOString().slice(0, 10))
+        }
         setLoading(false)
       })
       .catch(() => live && setLoading(false))
@@ -94,7 +98,8 @@ export default function TournamentsPage() {
             Tournaments
           </h1>
           <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
-            Who advances each tie, and who lifts the trophy.
+            Saved brackets{snapshot ? ` from ${snapshot} UTC` : ''}. Results and draws may have changed.
+            Completed editions show retrospective simulations, outside the verified accuracy record.
           </p>
         </div>
         <DocsRow

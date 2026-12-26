@@ -1,33 +1,14 @@
 import { promises as fs } from 'fs'
 import path from 'path'
-import { brierScore } from '@/lib/forecastScoring'
+import { awareTime } from '@/lib/publishedTrackRecord'
+import { isValidProbabilityTriple } from '@/lib/probabilityValidation'
 export { brierScore } from '@/lib/forecastScoring'
 
 /**
- * What this site said about a fixture BEFORE it was played, and how that scored.
- *
- * This is the project's central claim rendered on the match itself rather than
- * only on `/accuracy`: a forecast was written down, it was written down first,
- * and here is what happened to it. Every part of that sentence has to be
- * defensible from the file, so:
- *
- *   - the forecast is read from `predictions_*.json`, the DURABLE record — a
- *     fixture stays in it after being played, which `season_fixtures.json`
- *     (the remaining set) does not.
- *   - `recordedAt` is the row's own `prediction_timestamp`, and it is compared
- *     against the kickoff the card carries. **A row that cannot be shown to
- *     predate kickoff is returned with `beforeKickoff: false` and the caller
- *     refuses to draw it.** A number produced after the whistle is not a
- *     forecast, and this panel exists precisely to make that distinction
- *     visible rather than to blur it.
- *   - nothing is derived that the record does not contain. No outcome, no
- *     panel — the match simply has not been scored yet.
- *
- * Keyed on the ESPN event id, which all three match surfaces already hold:
- * `/matches/[id]` from its URL, and `/season/fixture` and `/tournaments/tie`
- * from the join they already run to fetch the card.
+ * The monthly match archive is separate from the verified accuracy ledger.
+ * A generation timestamp cannot prove when a reader saw a forecast. Preserve
+ * the stored facts without deriving a grade or certifying a publication time.
  */
-
 const DIR = path.join(process.cwd(), 'backend', 'data', 'predictions')
 
 export const OUTCOMES = ['home', 'draw', 'away'] as const
@@ -38,20 +19,18 @@ export interface RecordedForecast {
   league: string
   homeTeam: string
   awayTeam: string
-  /** home, draw, away — as published, renormalised only if the file drifted. */
+  /** home, draw, away — normalized only for small rounding drift. */
   p: [number, number, number]
   recordedAt: string | null
-  /** Hours between the forecast being written and kickoff. Null if unknowable. */
+  /** Legacy timing fields. An explicit late timestamp can rule a row out. */
   hoursBeforeKickoff: number | null
   beforeKickoff: boolean | null
   outcome: Outcome | null
   homeGoals: number | null
   awayGoals: number | null
-  /** Did the largest of the three land on what happened? Null until played. */
+  /** Legacy grading fields stay null for these unverified archival rows. */
   calledIt: boolean | null
-  /** The probability this forecast gave the outcome that actually occurred. */
   pActual: number | null
-  /** Summed over three outcomes, the scale every number in CLAUDE.md uses. */
   brier: number | null
 }
 
@@ -71,7 +50,7 @@ interface Row {
 
 /** Read once per process, re-read when any file's mtime moves. */
 export interface PredictionArchiveEntry { source: string; row: unknown }
-let cache: { stamp: string; rows: Map<string, Row>; entries: PredictionArchiveEntry[]; failedFiles: string[] } | null = null
+let cache: { stamp: string; rows: Map<string, Row | null>; entries: PredictionArchiveEntry[]; failedFiles: string[] } | null = null
 
 /** Same durable files as match detail, retaining duplicates for an explicit audit. */
 export async function readPredictionArchive() {
@@ -79,7 +58,7 @@ export async function readPredictionArchive() {
   return { entries: cache?.entries ?? [], failedFiles: cache?.failedFiles ?? [] }
 }
 
-async function index(): Promise<Map<string, Row>> {
+async function index(): Promise<Map<string, Row | null>> {
   let names: string[]
   try {
     names = (await fs.readdir(DIR)).filter(
@@ -97,7 +76,7 @@ async function index(): Promise<Map<string, Row>> {
   const stamp = names.map((n, i) => `${n}:${stats[i]?.mtimeMs ?? 0}`).join('|')
   if (cache?.stamp === stamp) return cache.rows
 
-  const rows = new Map<string, Row>()
+  const rows = new Map<string, Row | null>()
   const entries: PredictionArchiveEntry[] = []
   const failedFiles: string[] = []
   for (const name of names) {
@@ -106,9 +85,12 @@ async function index(): Promise<Map<string, Row>> {
       if (!Array.isArray(blob.predictions)) throw new Error('Missing prediction rows')
       for (const row of (blob.predictions ?? []) as Row[]) {
         entries.push({ source: name, row })
-        // Later files win: the same fixture re-forecast in a later month is the
-        // one that was served.
-        if (row && row.match_id) rows.set(String(row.match_id), row)
+        // Rescheduled games can occur in two months. A later filename
+        // cannot establish which prediction, if any, was shown for this game.
+        if (row && row.match_id) {
+          const id = String(row.match_id)
+          rows.set(id, rows.has(id) ? null : row)
+        }
       }
     } catch {
       failedFiles.push(name)
@@ -119,15 +101,14 @@ async function index(): Promise<Map<string, Row>> {
   return rows
 }
 
-const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+// ESPN card clocks can omit seconds. Date-only and offset-free values
+// remain unknown, even when the server happens to run in UTC.
+function archiveTime(value?: string | null) {
+  return typeof value === 'string'
+    ? awareTime(value.replace(/(T[0-9]{2}:[0-9]{2})(?=Z|[+-])/, '$1:00'))
+    : null
+}
 
-/**
- * The forecast on file for this ESPN event, or null.
- *
- * `kickoff` is the card's own date. Without it the point-in-time claim cannot
- * be made, so `beforeKickoff` stays null and the caller should say nothing
- * about timing rather than imply it.
- */
 export async function recordedForecast(
   matchId: string,
   kickoff?: string | null,
@@ -135,41 +116,35 @@ export async function recordedForecast(
   const row = (await index()).get(String(matchId))
   if (!row) return null
 
-  const raw = [row.predicted_home_win, row.predicted_draw, row.predicted_away_win]
-  if (!raw.every(finite)) return null
-  const total = (raw as number[]).reduce((a, b) => a + b, 0)
-  if (total <= 0) return null
-  const p = (raw as number[]).map((v) => v / total) as [number, number, number]
+  const raw = { home: row.predicted_home_win, draw: row.predicted_draw, away: row.predicted_away_win }
+  if (!isValidProbabilityTriple(raw)) return null
+  const total = raw.home + raw.draw + raw.away
+  if (Math.abs(total - 1) > .001) return null
 
-  const recordedAt = row.prediction_timestamp || null
-  let hoursBeforeKickoff: number | null = null
-  let beforeKickoff: boolean | null = null
-  if (recordedAt && kickoff) {
-    const made = Date.parse(recordedAt)
-    const off = Date.parse(kickoff)
-    if (Number.isFinite(made) && Number.isFinite(off)) {
-      hoursBeforeKickoff = (off - made) / 3_600_000
-      beforeKickoff = made < off
-    }
-  }
-
-  const idx = OUTCOMES.indexOf(row.actual_winner as Outcome)
-  const played = idx >= 0
+  const recordedAt = typeof row.prediction_timestamp === 'string' && row.prediction_timestamp.trim()
+    ? row.prediction_timestamp : null
+  const made = archiveTime(recordedAt)
+  const off = archiveTime(kickoff)
+  const home = row.actual_home_goals, away = row.actual_away_goals
+  const hasScore = typeof home === 'number' && typeof away === 'number'
+    && Number.isSafeInteger(home) && Number.isSafeInteger(away) && home >= 0 && away >= 0
+  const outcome = hasScore ? (home > away ? 'home' : home < away ? 'away' : 'draw') : null
+  const consistent = hasScore && outcome === row.actual_winner
 
   return {
     matchId: String(matchId),
     league: row.league ?? '',
     homeTeam: row.home_team ?? '',
     awayTeam: row.away_team ?? '',
-    p,
+    p: [raw.home / total, raw.draw / total, raw.away / total],
     recordedAt,
-    hoursBeforeKickoff,
-    beforeKickoff,
-    outcome: played ? OUTCOMES[idx] : null,
-    homeGoals: finite(row.actual_home_goals) ? row.actual_home_goals : null,
-    awayGoals: finite(row.actual_away_goals) ? row.actual_away_goals : null,
-    calledIt: played ? p.indexOf(Math.max(...p)) === idx : null,
-    pActual: played ? p[idx] : null,
-    brier: played ? brierScore(p, idx) : null,
+    hoursBeforeKickoff: null,
+    beforeKickoff: made !== null && off !== null && made >= off ? false : null,
+    outcome: consistent ? outcome : null,
+    homeGoals: consistent ? home : null,
+    awayGoals: consistent ? away : null,
+    calledIt: null,
+    pActual: null,
+    brier: null,
   }
 }

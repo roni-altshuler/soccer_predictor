@@ -1,19 +1,9 @@
 # Reference — artifacts
 
-The site is served from committed JSON. Every number on a page comes from one
-of these files, and every file is regenerable from the commands in
-[Commands](cli.md).
-
-**Why files and not a database.** The warehouse is gitignored and FastAPI is
-not deployed on Vercel, so a page that needed a live database would be a page
-that could not render on a fresh checkout. Artifacts also make a claim
-auditable: the file carries its own `generated_at`, method block and sample
-sizes, and a reviewer can diff two runs.
-
-**Artifacts are published with temp-file + `os.replace`**, so a crash mid-write
-leaves the previous valid file serving rather than a truncated one.
-
----
+The frontend reads committed files alongside provider data. To audit a
+specific claim, record the commit, filename, edition, model version and
+source dates. A newer file can replace older projections without proving
+when the old ones were visible. See [Commands](cli.md) for the producers.
 
 ## Forecast artifacts — `backend/data/predictions/`
 
@@ -22,7 +12,8 @@ leaves the previous valid file serving rather than a truncated one.
 | `season_projections.json` | `forecast_season` | `/api/v1/season/projections`, `/leagues` |
 | `season_fixtures.json` | `forecast_season` | `/api/v1/season/fixtures` |
 | `tournaments.json` | `predict_tournaments` | `/api/v1/tournaments/predictions`, `/tournaments` |
-| `predictions_<YYYY-MM>.json` | `predict_upcoming` | the pick record |
+| `predictions_<YYYY-MM>.json` | `predict_upcoming` | Matchday archive, separate from Accuracy |
+| `season_refresh_status.json` | `record_schedule_refresh` | `/api/v1/season/refresh-status` |
 | `model_adjustments.json` | `train_feedback` | serving adjustments |
 
 ### `season_projections.json`
@@ -32,14 +23,23 @@ identity, its structural facts (`teams`, `relegation_places`, `top_cut`,
 `groups`), its own `measured` walk-forward block, and a `table[]` of per-club
 probabilities. Field detail in [the API reference](api.md#get-apiv1seasonprojections).
 
-**`measured` is per league on purpose.** Inheriting a pooled headline would
-promote four leagues into a claim measured only on the top five.
+The `measured` block describes historical performance. The 2026 MLS
+record has `state=regular_season_completed`, an empty simulated table
+and an `observed_table`. Check `season_refresh_status.json` for the last
+successful schedule check, independently of `generated_at`.
+
+The separate `backend/data/explorer/index.json` lists available editions
+and retrospective tests. Each compressed competition file stores results,
+fixtures and any saved Explorer forecasts. New builds can revise forecasts
+for future games. These files do not constitute the strict accuracy ledger.
 
 ### `tournaments.json`
 
 One entry per **edition**, not per competition — the last several seasons of
-each of the fourteen knockout competitions, each with its status, bracket and
-odds. Shape and invariants in
+each of the fourteen knockout competitions, with status and any available
+bracket and odds. Check `generated_at` before interpreting “current”.
+Completed odds use reconstructed brackets and can include later information.
+See
 [the API reference](api.md#get-apiv1tournamentspredictions).
 
 `predict_tournaments` needs a warehouse holding all fourteen competitions plus
@@ -53,20 +53,22 @@ full corpus, treat this file as read-only.
 
 | file | written by | what it measures |
 |---|---|---|
-| `market_benchmark.json` | `benchmark_market` | model vs closing line, identical fixtures |
+| `market_benchmark.json` | `benchmark_market` | market-only and paired samples with separate coverage counts |
 | `baseline_ladder.json` | `baseline_walkforward` | uniform, base rate, always-home |
 | `unified_vs_dc.json` | `benchmark_unified_vs_dc` | the promotion gate |
 | `goal_model_bakeoff.json` | `bakeoff_goal_models` | six goal models and blends |
 | `feature_ablation.json` | `ablate_features` | what each feature group is worth |
 | `edge_buckets.json` | `benchmark_edge_buckets` | does disagreeing with the price pay? |
 | `knockout_model.json` | `benchmark_knockout` | tie model: ladder, calibration, per round |
-| `bracket_backtest.json` | `backtest_brackets` | whole brackets simulated to a champion |
-| `season_projection_backtest.json` | `backtest_season_projections` | projections matchday by matchday |
-| `league_track_record.json` | `build_league_track_record` | per-league published record |
+| `bracket_backtest.json` | `backtest_brackets` | retrospective simulations with later round inputs |
+| `season_projection_summary.json` | `backtest_season_projections` | projections matchday by matchday |
+| `league_track_record.json` | `build_league_track_record` | per-league historical walk-forward record |
 | `walkforward_*.json` | `baseline_walkforward` | per-competition walk-forward |
 | `projection_calibrator.json` | `fit_projection_calibrator` | the 70–90% overconfidence correction |
 
 ### `knockout_model.json`
+
+The following excerpts illustrate field shapes. Placeholder values are not measured results.
 
 ```jsonc
 {
@@ -112,11 +114,20 @@ alone.
 
 ## Evaluation artifacts — `backend/data/evaluation/`
 
+### `track_record.json`
+
+The schema 2 source for `/accuracy` and `/api/v1/tracking/record` contains
+the audit timestamp, history and result cutoffs, cohort, outcome period and
+individual rows. Count only eligible settled rows. A missing source, a
+failed read and a valid file with no eligible games require distinct handling.
+See [verification rules](../concepts/published-track-record.md).
+
 ### `live.json`
 
 Written by `evaluate_live`. Carries `historical` and `live` as separate blocks,
 each with its own `basis`, plus the `join` report and the `snapshot_store`
-census. See [Evaluation](../concepts/evaluation.md).
+census. The `live` block is the legacy aggregate. Its timing and outcome
+period checks differ from the strict ledger. See [Evaluation](../concepts/evaluation.md).
 
 ---
 
@@ -124,7 +135,7 @@ census. See [Evaluation](../concepts/evaluation.md).
 
 | file | what it pins |
 |---|---|
-| `league_gate.json` | the per-league gate evidence that admits a league to the site |
+| `league_gate.json` | historical comparisons with league-specific baselines |
 | `corpus.json` | per-league corpus sizes, checked before every publish |
 
 **A corpus baseline may only be re-recorded with the arithmetic in hand.**
@@ -148,6 +159,6 @@ d = json.load(urllib.request.urlopen(BASE + "backend/data/diagnostics/bracket_ba
 print(d["summary"]["log_loss"])
 ```
 
-Anything reading these files should key on `generated_at` and on the `method`
-block rather than assuming a field exists — artifacts gain fields, and every
-consumer in this repo is written to render nothing rather than guess.
+Use a commit SHA in place of `main` to inspect a specific revision.
+Keys differ by schema. Check the version and required fields before using
+a percentage, and leave missing metrics unavailable.

@@ -1,16 +1,7 @@
 /**
- * What the model called, tournament by tournament, against who actually won.
- *
- * `tournaments.json` carries one entry per edition, and a finished edition
- * records three things together: the forecast as it stood at the first
- * knockout round, the champion, and the probability that forecast had put on
- * them. That is a per-competition record of calls, and it is the only
- * tournament-level record this site has.
- *
- * **It is a backtest, and every consumer must say so.** The forecast for a
- * 2021 edition was reconstructed by a model refit on the seasons before it —
- * honest, and not something a reader could have seen in 2021. Presenting it as
- * a published record would break the one rule this project holds hardest.
+ * Match the eventual champion to the reconstructed tournament distribution.
+ * The saved round and date identify the simulation starting point. Draws and
+ * later-round inputs can postdate it, so these are retrospective comparisons.
  */
 
 export interface EditionCall {

@@ -4,20 +4,6 @@ import { StrictMode } from 'react'
 
 import { AIPredictionTab } from '@/components/match/AIPredictionTab'
 
-/**
- * The prediction tab asks for the prediction.
- *
- * Opening the tab IS the request — there is nothing to decide first, so a
- * button that only means "yes, the thing you just clicked" is a gate rather
- * than a choice. The other two match cards on this site show the model's
- * answer the moment they render, and this one now matches them.
- *
- * What must survive removing the click is the CAVEAT it used to carry. A
- * number computed on demand is not the recorded pre-match pick, and for a
- * match already played it is not a forecast at all. These tests exist mostly
- * to stop that label being dropped along with the button.
- */
-
 jest.mock('next/navigation', () => ({ useParams: () => ({ id: '740936' }) }))
 jest.mock('@/hooks/useGenderQuery', () => ({ useGenderQuery: () => ({ asQueryParam: 'M' }) }))
 jest.mock('framer-motion', () => ({
@@ -71,31 +57,25 @@ describe('AIPredictionTab', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('says a number run after the final whistle is not a forecast', async () => {
-    // The whole project rests on this distinction. Removing the click must
-    // not remove the caveat the click used to carry.
+  it.each(['finished', 'live'] as const)('labels an on-demand estimate for a %s match as retrospective', async (matchState) => {
     answer()
-    render(<AIPredictionTab prediction={null} matchState="finished" retrospectiveContext={CTX} />)
-    await waitFor(() => expect(screen.getByTestId('viz')).toBeInTheDocument())
+    render(<AIPredictionTab prediction={null} matchState={matchState} retrospectiveContext={CTX} />)
+    await screen.findByTestId('viz')
     const note = document.querySelector('[data-provenance="retrospective"]')
-    expect(note).toBeTruthy()
-    expect(note!.textContent).toMatch(/not.*a forecast/i)
-    expect(note!.textContent).toMatch(/never for scoring/i)
+    expect(note).toHaveTextContent('Retrospective estimate')
+    expect(note).toHaveTextContent('excluded from verified accuracy')
   })
 
-  it('calls an upcoming fixture a real forecast, just not the recorded one', async () => {
-    // Softening both cases into one label would either overstate a past-match
-    // number or libel a perfectly good pre-match one.
+  it('does not promise a saved forecast for an upcoming fixture', async () => {
     answer()
     render(<AIPredictionTab prediction={null} matchState="upcoming" retrospectiveContext={CTX} />)
-    await waitFor(() => expect(screen.getByTestId('viz')).toBeInTheDocument())
+    await screen.findByTestId('viz')
     const note = document.querySelector('[data-provenance="on-demand"]')
-    expect(note).toBeTruthy()
-    expect(note!.textContent).toMatch(/real pre-match forecast/i)
-    expect(document.querySelector('[data-provenance="retrospective"]')).toBeNull()
+    expect(note).toHaveTextContent('On-demand estimate · Timing unverified')
+    expect(note).not.toHaveTextContent(/real pre-match forecast|next refresh/i)
   })
 
-  it('leaves the recorded pick unlabelled, because it is the real one', async () => {
+  it('labels supplied estimates without a second request', () => {
     answer()
     render(
       <AIPredictionTab
@@ -105,7 +85,7 @@ describe('AIPredictionTab', () => {
       />,
     )
     expect(screen.getByTestId('viz')).toBeInTheDocument()
-    expect(document.querySelector('[data-provenance]')).toBeNull()
+    expect(document.querySelector('[data-provenance="supplied"]')).toHaveTextContent('Timing unverified')
     expect(global.fetch).not.toHaveBeenCalled()
   })
 

@@ -1,6 +1,6 @@
 # Reference — commands
 
-Every artifact on the site is produced by one of these. They are Python modules
+The selected producers below are Python modules
 under `backend/scripts/`, run with `python3 -m backend.scripts.<name>`.
 
 > **Check which interpreter has the dependencies before running anything.**
@@ -17,8 +17,10 @@ under `backend/scripts/`, run with `python3 -m backend.scripts.<name>`.
 |---|---|
 | Both servers | `npm run dev` |
 | Production build | `npm run build` |
-| Lint (hard gate — Vercel escalates warnings to errors) | `npx next lint` |
+| Lint | `npx next lint` |
 | Frontend tests | `npm test` |
+| Types | `npm run typecheck` |
+| Accuracy UI, after a production build | `npm run test:accuracy:ui` |
 | Backend tests | `python3 -m pytest backend/tests/` |
 | Responsive / tap-target audit | `node scripts/responsive_audit.mjs` |
 
@@ -57,11 +59,11 @@ more identities.
 | task | command |
 |---|---|
 | Season projections | `python3 -m backend.scripts.forecast_season` |
-| Forward tournament odds | `python3 -m backend.scripts.predict_tournaments` |
-| Upcoming match picks | `python3 -m backend.scripts.predict_upcoming` |
-| Score published forecasts | `python3 -m backend.scripts.evaluate_live` |
+| Tournament simulations, including reconstructions | `python3 -m backend.scripts.predict_tournaments` |
+| New eligible Matchday picks | `python3 -m backend.scripts.predict_upcoming` |
+| Build legacy aggregate and attempt strict record export | `python3 -m backend.scripts.evaluate_live` |
 | Export the provenance record | `python3 -m backend.scripts.export_snapshots` |
-| Restore the provenance record | `python3 -m backend.scripts.import_snapshots --allow-missing` |
+| Restore an existing snapshot export | `python3 -m backend.scripts.import_snapshots --input prediction_snapshots.csv.gz` |
 
 `forecast_season` **refuses to publish when a league the live artifact serves
 would disappear**, leaving the previous forecast up rather than shipping the
@@ -72,12 +74,13 @@ never for getting past a bad ingest.
 
 ## Measurement
 
-These write the artifacts behind `/evaluation` and `/accuracy`. None of them is
-scheduled — they are run deliberately, and their output is committed.
+These are retrospective diagnostics. The [verified Accuracy record](../concepts/published-track-record.md)
+requires saved forecasts and original result evidence. Do not regenerate
+missing historical picks or fill an empty record with a backtest.
 
 | task | command |
 |---|---|
-| Model vs the closing line | `python3 -m backend.scripts.benchmark_market` |
+| Market benchmarks and coverage | `python3 -m backend.scripts.benchmark_market` |
 | Walk-forward baselines | `python3 -m backend.scripts.baseline_walkforward` |
 | Per-league admission gate | `python3 -m backend.scripts.league_gate` |
 | Dixon-Coles floor | `python3 -m backend.scripts.benchmark_dc_challenger` |
@@ -108,13 +111,16 @@ scheduled — they are run deliberately, and their output is committed.
 | workflow | cadence | what it does |
 |---|---|---|
 | `season_forecast.yml` | daily 07:30 UTC | pulls results, rebuilds canonical, retrains, re-simulates, publishes |
-| `prediction_pipeline.yml` | 3×/day | match picks and odds snapshots; commits to `main` |
+| `prediction_pipeline.yml` | 3×/day | fetches outcomes and saves eligible Matchday picks |
 | `event_backfill.yml` | daily | bounded six-league current-season ingest with cached receipts; folds identities, dedupes, then backfills timelines |
-| `train_unified.yml` | weekly | full warehouse rebuild and retrain |
+| `train_unified.yml` | weekly | refreshes recent data or rebuilds the warehouse, then retrains |
+| `capture_odds.yml` | every three hours | price snapshots |
+| `explorer.yml` | daily | rebuilds the separate season archive and its historical test |
 
-The measurement commands above are **not** in any workflow. The evidence
-artifacts change when someone re-derives them, which is the intended behaviour:
-a benchmark that silently reruns is a benchmark nobody reads.
+Scheduled times are triggers. Check actual runs and timestamps for freshness.
+The season workflow can retain a degraded schedule, publish a forecast and
+then report failure. An unsuccessful evaluation step can leave the prior
+record in place. No scheduled job above refreshes the tournament bracket file.
 
 `event_backfill.yml` folds identities **before** deduping — a duplicate is only
 visible once both rows point at the same club — and both run before the artifact

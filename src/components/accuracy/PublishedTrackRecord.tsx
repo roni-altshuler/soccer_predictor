@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { docsUrl } from '@/lib/docs'
 import { useEffect, useMemo, useState } from 'react'
 import { EvidenceHeader } from '@/components/evidence/primitives'
 import { AccuracyTimeline } from '@/components/accuracy/AccuracyTimeline'
@@ -105,7 +106,7 @@ export function PublishedTrackRecord() {
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{filter.competition ? getLeagueAccent(filter.competition).displayName : 'All recorded competitions'} · {filter.season ? `season ${filter.season}` : 'all recorded seasons'}{summary.first ? ` · scored game dates ${summary.first} to ${summary.last}` : ''}.</p>
         <p className="mt-3 text-sm text-[var(--text-secondary)]">A pick is correct when its highest-probability outcome matches the home win, draw or away win after 90 minutes plus stoppage time. Extra time, penalty shootouts and knockout advancement are not graded here. One final verified pre-event forecast per game; no historical backtests are added.</p>
         <p className="mt-2 text-xs text-[var(--text-tertiary)]">This is an observed sample, not a promise for the next game. Every eligible settled game in this scope is counted.</p>
-        <p className="mt-2 text-xs text-[var(--text-secondary)]">This view uses the timestamped forecast history. The match-page pick archive and older aggregate reports are separate records; their samples and saved picks can differ.</p>
+        <p className="mt-2 text-xs text-[var(--text-secondary)]">This view uses the timestamped forecast history. The match-page pick archive and older aggregate reports are separate records. A saved timestamp alone cannot prove that a pick was public before kickoff.</p>
         {summary.settled === 0 ? <p className="mt-3 text-sm text-[var(--text-secondary)]">Saved forecasts may exist, but no result in this scope has complete pre-match and regulation-time evidence. Older aggregate percentages are not substituted.</p> : null}
         <a href="#saved-predictions" onClick={() => { setHistory(summary.settled ? 'scored' : 'excluded'); setPage(0) }} className="mt-3 inline-flex min-h-11 items-center text-sm text-[var(--accent-info)] underline">Compare saved predictions and results</a>
       </section>
@@ -130,6 +131,7 @@ export function PublishedTrackRecord() {
         <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">These counts describe retained records and known games, including future games, not all football played. Unverified records may lack a declared forecast period, an original regulation-result receipt, real event times, a unique match, or a valid training cutoff. None enters the percentage. Date filters exclude undated records; the whole-record view includes them.</p>
         <p className="mt-2 text-xs text-[var(--text-secondary)]">History through {utc(data.historyThrough)}. Latest scored result observed {utc(data.resultThrough)}. Audit rebuilt {utc(data.generatedAt)}.</p>
         <p className="mt-2 text-xs text-[var(--text-secondary)]">Results arriving after that audit are not included. A newly rebuilt audit can still contain older source observations; check all three dates.</p>
+        <Link href={docsUrl('trackRecord')} className="mr-4 mt-2 inline-flex min-h-11 items-center text-xs text-[var(--accent-info)] underline">Which forecasts count toward accuracy?</Link>
         <a href={`/api/v1/tracking/record?gender=${asQueryParam}`} className="mt-2 inline-flex min-h-11 items-center text-xs text-[var(--accent-info)] underline">Open verified record data</a>
       </section>
       <details aria-label="Advanced exact-score record" className="rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4">

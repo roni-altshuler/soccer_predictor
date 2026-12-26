@@ -166,14 +166,14 @@ describe('TiePage', () => {
     render(<TiePage />)
     await waitFor(() => expect(screen.getByText('62%')).toBeInTheDocument())
     expect(screen.getByText('38%')).toBeInTheDocument()
-    expect(screen.getByText(/the floor here is 50%/i)).toBeInTheDocument()
+    expect(screen.getByText(/Original publication timing is unverified/i)).toBeInTheDocument()
   })
 
   it('shows no forecast beside a result it already knows', async () => {
     mock(payload())
     render(<TiePage />)
     await waitFor(() => expect(document.querySelector('[data-side="home"]')).toBeTruthy())
-    expect(screen.queryByText(/What the model expected/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Simulated chance to advance/i)).not.toBeInTheDocument()
   })
 
   it('puts its forecast in the same slot a league fixture uses', async () => {
@@ -181,7 +181,7 @@ describe('TiePage', () => {
     // it. One card, one place to look, whichever competition brought you here.
     mock(payload({ tie: { ...TIE, p_team_a: 0.42 } }))
     render(<TiePage />)
-    await waitFor(() => expect(screen.getByText(/What the model expected/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Simulated chance to advance/i)).toBeInTheDocument())
     const card = document.querySelector('[data-side="home"]')!.closest('section')!
     expect(card.textContent).toContain('42%')
   })

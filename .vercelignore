@@ -24,9 +24,10 @@ requirements.txt
 
 scripts/
 
-# Documentation
-
-docs/
+# Only exclude non-handbook files in the repository-level docs directory.
+# The app route under src/app and its Markdown sources are both build inputs.
+/docs/*
+!/docs/handbook/
 
 # Logs
 

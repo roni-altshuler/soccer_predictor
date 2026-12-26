@@ -9,8 +9,8 @@ import EvaluationPage from '@/app/(app)/evaluation/page'
  * Two properties make this page honest, and both are structural rather than
  * cosmetic:
  *
- *  1. **The two records are never merged.** Historical walk-forward and live
- *     published forecasts are two samples measuring two things, and the page
+ *  1. **The two records are never merged.** Historical walk-forward tests and
+ *     saved forecasts are two samples measuring two things, and the page
  *     must never sum them or draw a chart from a sample too small to have a
  *     shape.
  *  2. **Evidence is attributed to the competition it was measured on.** The
@@ -168,7 +168,7 @@ describe('EvaluationPage - one competition at a time', () => {
     knockoutFailed = true
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByRole('region', { name: 'Evidence dates' })
-    await waitFor(() => expect(screen.getByRole('status', { name: 'Evidence read failure' })).not.toHaveTextContent(source === 'evaluation' ? 'Published match record' : 'League record'))
+    await waitFor(() => expect(screen.getByRole('status', { name: 'Evidence read failure' })).not.toHaveTextContent(source === 'evaluation' ? 'Saved forecast aggregate' : 'League record'))
     expect(screen.getAllByText('0.58266')).toHaveLength(2)
     expect(screen.getAllByText('0.60123').length).toBeGreaterThan(0)
     expect(screen.getByText('8 Oct 2026 (UTC)')).toBeInTheDocument()
@@ -176,11 +176,11 @@ describe('EvaluationPage - one competition at a time', () => {
     sourceFailed = true
     knockoutFailed = false
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.getByRole('status', { name: 'Evidence read failure' })).toHaveTextContent(source === 'evaluation' ? 'Published match record' : 'League record'))
+    await waitFor(() => expect(screen.getByRole('status', { name: 'Evidence read failure' })).toHaveTextContent(source === 'evaluation' ? 'Saved forecast aggregate' : 'League record'))
     expect(screen.getAllByText('0.58266')).toHaveLength(2)
     expect(screen.getAllByText('0.60123').length).toBeGreaterThan(0)
     expect(screen.getByText('8 Oct 2026 (UTC)')).toBeInTheDocument()
-    expect(screen.queryByText(/record couldn’t be read/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/(record|aggregate) couldn’t be read/)).not.toBeInTheDocument()
 
     sourceFailed = false
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -221,7 +221,7 @@ describe('EvaluationPage - one competition at a time', () => {
     render(<EvaluationPage />)
     const notice = await screen.findByRole('status', { name: 'Evidence read failure' })
     expect(notice).toHaveTextContent('Tournament record')
-    expect(notice).not.toHaveTextContent('Published match record')
+    expect(notice).not.toHaveTextContent('Saved forecast aggregate')
     expect(screen.getByText('8 Oct 2026 (UTC)')).toBeInTheDocument()
     expect(screen.getAllByText('0.58266')).toHaveLength(2)
     global.fetch = jest.fn().mockRejectedValue(new Error('offline'))
@@ -240,7 +240,7 @@ describe('EvaluationPage - one competition at a time', () => {
     const dates = await screen.findByRole('region', { name: 'Evidence dates' })
     expect(within(dates).getByText('2 Oct 2026 (UTC)')).toBeInTheDocument()
     expect(within(dates).getByText('20 Sept 2026 (UTC)')).toBeInTheDocument()
-    expect(within(dates).getByText(/pooled live record/)).toBeInTheDocument()
+    expect(within(dates).getByText(/pooled saved forecast aggregate/)).toBeInTheDocument()
   })
 
   it('shows missing evidence timestamps as unavailable', async () => {
@@ -305,7 +305,9 @@ describe('EvaluationPage - one competition at a time', () => {
     expect(screen.getAllByText('1.9560')).toHaveLength(2)
     // Scoped to its own tile: 50.0% is also the coin-flip floor in the pooled
     // ladder further down the page, and the two mean different things.
-    expect(screen.getByText('Called it outright').parentElement).toHaveTextContent('50.0%')
+    const replay = screen.getByRole('heading', { name: 'Historical trophy simulations' }).closest('section')!
+    expect(within(replay).getByText('Winner ranked first').parentElement).toHaveTextContent('50.0%')
+    expect(within(replay).getByText(/information from later rounds/)).toBeVisible()
     // Its own tie record, not the pooled 64.9%.
     expect(screen.getByText('67.4%')).toBeInTheDocument()
   })
@@ -315,7 +317,7 @@ describe('EvaluationPage - one competition at a time', () => {
     render(<EvaluationPage />)
     await waitFor(() => expect(screen.getAllByText('0.58266').length).toBeGreaterThan(0))
 
-    expect(screen.getByText(/Across every league/i)).toBeInTheDocument()
+    expect(screen.getByText(/Across the reported leagues/i)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('tab', { name: /tournaments/i }))
     await waitFor(() => expect(screen.getByText(/Across all 14 knockout competitions/i)).toBeInTheDocument())
@@ -323,17 +325,28 @@ describe('EvaluationPage - one competition at a time', () => {
 })
 
 describe('EvaluationPage — the two records', () => {
-  it('distinguishes an unavailable older aggregate from verified pre-match coverage', async () => {
+  it('distinguishes a zero in the older report from strict eligibility', async () => {
     mockFetch({ evaluation: EMPTY_LIVE })
     render(<EvaluationPage />)
 
     await waitFor(() =>
-      expect(screen.getByText(/No older aggregate is available\. This does not establish that every saved forecast was prospective/)).toBeVisible(),
+      expect(screen.getByText(/The older report contains zero scored matches/)).toBeVisible(),
     )
     // The provenance record is real and is shown even when the score is not.
     expect(screen.getAllByText('2,346').length).toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { name: 'Live published forecasts' })).not.toBeInTheDocument()
     expect(screen.queryByText(/^0\.0%$/)).not.toBeInTheDocument()
+  })
+
+  it('withholds missing sample counts and provides a link to strict eligibility', async () => {
+    mockFetch({ evaluation: { available: true, snapshot_store: { rows: 37, fixtures: 3, versions: 1 }, join: {} } })
+    render(<EvaluationPage />)
+    const comparison = await screen.findByRole('region', { name: 'The two records' })
+    expect(within(comparison).getAllByText('—')).toHaveLength(2)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.queryByText(/zero unmatched clubs|zero scored matches/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /prediction accuracy/i })).toHaveAttribute('href', '/accuracy')
+    expect(screen.getByText(/pre-match timing, fixture identity and regulation-time results/)).toBeVisible()
   })
 
   it('never presents the historical sample as the live one', async () => {
@@ -362,7 +375,7 @@ describe('EvaluationPage — the two records', () => {
     render(<EvaluationPage />)
 
     await waitFor(() => expect(screen.getAllByText('42').length).toBeGreaterThan(0))
-    expect(screen.getByText(/too few for a reliability chart/i)).toBeInTheDocument()
+    expect(screen.getByText(/too small for a reliability chart/i)).toBeInTheDocument()
     expect(screen.queryByText(/what it said, against what happened/i)).not.toBeInTheDocument()
   })
 
@@ -394,11 +407,11 @@ describe('EvaluationPage — the two records', () => {
     // bars the same length, which the numbers alone made a reader work out.
     expect(screen.getByText('36.0%')).toBeInTheDocument()
     expect(screen.getAllByText(/^Said$/).length).toBeGreaterThan(0)
-    // The selected league's own live record, scored.
+    // The selected league's saved aggregate, scored.
     expect(screen.getByText('0.57000')).toBeInTheDocument()
   })
 
-  it('reports a live sample too small to score as too small, not as a rate', async () => {
+  it('reports how many saved forecasts are present when no Brier score is available', async () => {
     mockFetch({
       evaluation: {
         available: true,
@@ -413,7 +426,7 @@ describe('EvaluationPage — the two records', () => {
     await userEvent.click(screen.getByRole('button', { name: /change league/i }))
     await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /MLS/i }))
 
-    await waitFor(() => expect(screen.getByText(/too few to score/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/4 forecasts in this sample. No Brier score is available./i)).toBeInTheDocument())
   })
 })
 
@@ -423,7 +436,7 @@ describe('EvaluationPage — the join', () => {
   // other "Borussia Mönchengladbach". On the page that looked exactly like a
   // small sample. These make the difference visible.
 
-  it('separates "not played yet" from "we could not match this club"', async () => {
+  it('distinguishes unmatched results from unresolved clubs without assuming games are unplayed', async () => {
     mockFetch({
       evaluation: {
         ...EMPTY_LIVE,
@@ -441,6 +454,8 @@ describe('EvaluationPage — the join', () => {
     await waitFor(() =>
       expect(screen.getByText(/Why the sample is this size/i)).toBeInTheDocument(),
     )
+    expect(screen.getByText('No result matched')).toBeVisible()
+    expect(screen.queryByText('Not played yet')).not.toBeInTheDocument()
     expect(screen.getByText('2,203')).toBeInTheDocument()
     expect(screen.getByText('143')).toBeInTheDocument()
     expect(screen.getByText(/eng.1:Coventry City · 38/)).toBeInTheDocument()
@@ -463,7 +478,7 @@ describe('EvaluationPage — the join', () => {
     render(<EvaluationPage />)
     await waitFor(() =>
       expect(
-        screen.getByText(/Every club in every published forecast matched/i),
+        screen.getByText(/older report lists zero unmatched clubs/i),
       ).toBeInTheDocument(),
     )
   })

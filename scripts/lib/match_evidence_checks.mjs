@@ -150,7 +150,7 @@ export async function checkMatchEvidence({ browser, base, out }) {
         phase = variant; navigation = variant
         state = variant; await page.goto(url, { waitUntil: 'networkidle' })
         if (variant === 'empty') await page.getByRole('heading', { name: 'No eligible matches' }).waitFor()
-        if (variant === 'sparse') { await ready(); if (example.result) assert.equal(await page.getByText(example.result.goals.join(' / '), { exact: true }).count(), 0); await page.getByText(/0 results known/).waitFor() }
+        if (variant === 'sparse') { await ready(); if (example.result) assert.equal(await page.getByText(example.result.goals.join(' / '), { exact: true }).count(), 0); await page.getByText(/0 results on file/).waitFor() }
         if (variant === 'error') await page.getByRole('heading', { name: 'Couldn’t read the archive' }).waitFor()
         await audit(variant); await capture(variant)
       }
@@ -163,7 +163,7 @@ export async function checkMatchEvidence({ browser, base, out }) {
       await page.getByText('Loading recorded match evidence…', { exact: true }).waitFor()
       const waitRequests = async (n) => { for (let i = 0; pending.length < n && i < 100; i++) await page.waitForTimeout(20); assert.equal(pending.length, n) }
       await waitRequests(1); await audit('loading'); await capture('loading')
-      await page.getByLabel('Results known through (UTC)').fill(earlier)
+      await page.getByLabel('Archive cutoff (UTC)').fill(earlier)
       await page.getByRole('button', { name: 'Apply dates' }).click(); await waitRequests(2)
       await page.evaluate(() => { window.__evidenceWatch.blocked = true })
       pending[0].release(); await pending[0].done; await page.waitForTimeout(150)
@@ -172,7 +172,7 @@ export async function checkMatchEvidence({ browser, base, out }) {
       await page.evaluate(() => { window.__evidenceWatch.blocked = false })
       pending[1].release(); await pending[1].done; await ready()
       const known = cutoff.records.filter((r) => (r.home === 'Arsenal' || r.away === 'Arsenal') && r.result).length
-      await page.getByText(new RegExp(`${known} results known by ${earlier}`)).waitFor()
+      await page.getByText(new RegExp(`${known} results on file through ${earlier}`)).waitFor()
       await capture('cutoff')
       // Held men response after canonical women preference cannot paint men data.
       phase = 'held-gender'; navigation = 'held-gender'

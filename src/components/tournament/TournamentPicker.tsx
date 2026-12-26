@@ -31,9 +31,8 @@ import { cn } from '@/lib/utils'
  *                      and the reason this page exists.
  *   in_progress        some ties are settled. Those are held at their real
  *                      winner and only the remainder is simulated.
- *   completed          nothing left to predict, so what is shown is the call
- *                      the model made BEFORE the knockout stage, next to the
- *                      result. A record, never dressed up as a prediction.
+ *   completed          the observed result and a retrospective reconstruction
+ *                      that may include later draws or round-specific inputs.
  *   awaiting_draw      matches remain but the round is only part drawn, so
  *                      there is no path to a trophy to simulate and NO odds —
  *                      only a rating table, labelled as a power ranking.
@@ -93,11 +92,11 @@ export interface TournamentForecast {
 }
 
 const STATUS_COPY: Record<string, { label: string; tone: string }> = {
-  upcoming: { label: 'Starting now', tone: 'text-[var(--accent-primary)]' },
-  in_progress: { label: 'In progress', tone: 'text-[var(--accent-primary)]' },
+  upcoming: { label: 'Scheduled at snapshot', tone: 'text-[var(--accent-primary)]' },
+  in_progress: { label: 'In progress at snapshot', tone: 'text-[var(--accent-primary)]' },
   completed: { label: 'Finished', tone: 'text-[var(--text-tertiary)]' },
-  awaiting_draw: { label: 'Draw not made', tone: 'text-[var(--accent-warn)]' },
-  awaiting_fixtures: { label: 'Next up', tone: 'text-[var(--accent-primary)]' },
+  awaiting_draw: { label: 'No draw on file', tone: 'text-[var(--accent-warn)]' },
+  awaiting_fixtures: { label: 'Fixtures on file', tone: 'text-[var(--accent-primary)]' },
   not_reconstructed: { label: 'Finished · not forecast', tone: 'text-[var(--text-tertiary)]' },
   insufficient_history: { label: 'Not enough history', tone: 'text-[var(--text-tertiary)]' },
 }
@@ -186,7 +185,6 @@ export function TournamentPicker({
         id: c.id,
         name: c.name,
         subtitle: `${c.current.season} · ${statusCopy(c.current.status).label}`,
-        live: c.current.status === 'upcoming' || c.current.status === 'in_progress',
       })),
     [comps],
   )
@@ -279,11 +277,6 @@ function SeasonRow({
               )}
             >
               {e.season}
-              {e.is_current ? (
-                <span className="ml-1.5 uppercase tracking-[0.08em] text-[var(--accent-primary)]">
-                  now
-                </span>
-              ) : null}
             </button>
           )
         })}
@@ -305,35 +298,34 @@ function Forecast({ tournament: t }: { tournament: TournamentForecast }) {
         </h3>
         <span className={cn('font-mono text-[10px] uppercase tracking-[0.1em]', status.tone)}>
           {status.label}
-          {t.field ? ` · ${t.field} left in` : ''}
+          {t.field ? ` · ${t.field} in field` : ''}
         </span>
       </div>
 
       {t.status === 'awaiting_draw' ? (
         <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-          No draw yet, so no path to the trophy to simulate. The table below is a power
+          No draw on file, so no path to the trophy to simulate. The table below is a power
           ranking, not a forecast.
         </p>
       ) : null}
 
       {t.status === 'awaiting_fixtures' ? (
         <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-[var(--text-secondary)]">
-          Not started and no draw made — no odds rather than odds built on last
-          season&apos;s entrants. The bracket appears here when the draw lands.
+          No knockout draw is available in the saved schedule for this edition.
         </p>
       ) : null}
 
       {t.status === 'not_reconstructed' ? (
         <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-secondary)]">
           Finished — the bracket below is what happened. Its rounds could not be paired
-          into one tree, so there was no forecast: a result, not a call.
+          into one tree. Only the result is available.
         </p>
       ) : null}
 
       {t.status === 'insufficient_history' ? (
         <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-secondary)]">
           {t.reason ?? 'There was not enough earlier history to fit a model for this edition.'}{' '}
-          The bracket below is the result; no forecast was made.
+          The bracket shows only the recorded results.
         </p>
       ) : null}
 
@@ -366,22 +358,16 @@ function Forecast({ tournament: t }: { tournament: TournamentForecast }) {
       {t.odds?.length ? (
         <>
           <h4 className="mt-6 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-            {live ? 'Who lifts it' : 'What it said beforehand'}
+            {live ? 'Archived title simulation' : 'Retrospective title simulation'}
           </h4>
           <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--text-secondary)]">
             {live ? (
               <>
-                Each undecided tie above run forward 8,000 times.{' '}
-                <span className="text-[var(--text-tertiary)]">
-                  Only the {t.draw_known_to ?? 'current round'} is drawn, so every later round
-                  is paired by a fresh random draw — which spreads the odds slightly wider
-                  than a seeded bracket would.
-                </span>
+                The simulation starts from the saved draw. Ties still open in that snapshot may have finished.
+                Later rounds are paired by a fresh random draw.
               </>
             ) : (
-              `The forecast as it stood at the ${t.forecast_made_at_round ?? 'first knockout round'}${
-                t.forecast_from ? `, ${fmtDate(t.forecast_from)}` : ''
-              } — before any of it was played, and fitted only on earlier seasons.`
+              `This reconstruction starts at the ${t.forecast_made_at_round ?? 'first knockout round'} and can use the actual draw and information from later rounds. It cannot show what was predicted at the start.`
             )}
           </p>
 
@@ -435,23 +421,7 @@ function Forecast({ tournament: t }: { tournament: TournamentForecast }) {
 
           {t.status === 'completed' && t.actual_champion ? (
             <p className="mt-4 border-t border-[var(--border-color)] pt-3.5 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-              {t.called_it ? (
-                <>
-                  Its favourite was{' '}
-                  <span className="text-[var(--accent-primary)]">{t.actual_champion}</span>, and{' '}
-                  {t.actual_champion} won it.
-                </>
-              ) : (
-                <>
-                  It made <span className="text-[var(--text-primary)]">{t.odds[0].team}</span> the
-                  favourite. <span className="text-[var(--text-primary)]">{t.actual_champion}</span>{' '}
-                  won it, from{' '}
-                  <span className="text-[var(--text-primary)]">
-                    {((t.probability_on_actual ?? 0) * 100).toFixed(1)}%
-                  </span>
-                  .
-                </>
-              )}
+              The simulation ranked {t.odds[0].team} first. The actual champion was {t.actual_champion}.
             </p>
           ) : null}
         </>
@@ -493,11 +463,10 @@ function NextEdition({ tournament: t }: { tournament: TournamentForecast }) {
   if (t.next_fixture && t.next_fixture.season > t.season) {
     return (
       <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-tertiary)]">
-        Next up: {t.next_fixture.fixtures} fixtures of the {t.next_fixture.season} edition,
+        Also on file are {t.next_fixture.fixtures} fixtures of the {t.next_fixture.season} edition,
         beginning{' '}
         <span className="text-[var(--text-secondary)]">{fmtDate(t.next_fixture.starts)}</span>.
-        Pick it from the seasons above; the bracket and odds appear there once the
-        knockout draw is made.
+        Select that season to see the saved schedule.
       </p>
     )
   }
@@ -508,7 +477,7 @@ function NextEdition({ tournament: t }: { tournament: TournamentForecast }) {
 
   return (
     <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-tertiary)]">
-      No fixtures published for the next edition yet — it appears here when they are.
+      No fixtures for the next edition are on file.
     </p>
   )
 }

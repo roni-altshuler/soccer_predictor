@@ -2,11 +2,8 @@
 
 **You will need:** `/tournaments`, then any competition.
 
-**By the end** you will be able to read a tie probability, read trophy odds,
-and tell the seven states an edition can be in apart — including the three that
-mean "we are deliberately not forecasting this".
-
----
+Read status labels as of the bracket file's generation time. Use
+`/explore` for the latest results available in the separate season archive.
 
 ## 1. Pick a competition, then a season
 
@@ -21,25 +18,19 @@ started.
 
 ## 2. The seven states
 
-The state is printed next to the season, and it decides what the numbers below
-it mean.
+These states describe what the saved file contained when generated.
+The 13 August 2026 artifact still marked Libertadores and Sudamericana as
+upcoming. The December Explorer files contain their November finals.
 
-| state | on the page | what it means |
-|---|---|---|
-| `in_progress` | In progress | ties left to play; the odds are live |
-| `upcoming` | Starting now | drawn, nothing played yet |
-| `awaiting_fixtures` | Next up | fixtures published, **draw not made** — no bracket, no odds, on purpose |
-| `awaiting_draw` | Draw not made | this edition's next round is not drawn yet |
-| `completed` | Finished | a record of a call already settled |
-| `not_reconstructed` | Finished · not forecast | the bracket could not be rebuilt from the data; nothing is claimed |
-| `insufficient_history` | Not enough history | too little prior data to fit anything honest |
-
-**Three of these are refusals**, and they are the point. A bracket drawn for a
-draw that has not happened would read as a forecast of it, so where the pairing
-is unknown the page says so and shows nothing else. Where fixtures exist but the
-draw does not, the edition still appears — with the fixture count and start date
-behind it — so the site has something true to say in the three months between
-one final and the next draw.
+| State | Meaning in the saved file |
+|---|---|
+| `in_progress` | Some ties were settled and the remaining bracket was simulated |
+| `upcoming` | The drawn round was marked pending |
+| `awaiting_fixtures` | Fixtures existed but no knockout bracket was available |
+| `awaiting_draw` | A full draw was unavailable |
+| `completed` | Finished edition with a retrospective simulation |
+| `not_reconstructed` | Results existed but the tree could not be reconstructed |
+| `insufficient_history` | Too few earlier ties to train the classifier |
 
 ## 3. Reading a tie
 
@@ -48,30 +39,27 @@ advances. A settled tie shows the score and the winner and **no probability** �
 a percentage next to a finished tie would read as a forecast of something
 already known.
 
-The floor here is **50%**, not 33%. A tie has two outcomes; extra time,
-penalties and away goals exist to guarantee it. So a 58% is a real lean and a
-64.9% overall hit rate is only 0.6 points above simply backing the better-rated
-side. The gap to the floor is the information — see
-[Scoring § floors](../concepts/scoring.md#the-floors).
+A random pick between the two sides has **50%** expected accuracy.
+Tie-break rules vary by competition and season. In the historical test of
+2,141 ties, the random forest picked the advancing team in 64.9% of cases.
+Picking the higher-rated team gave 64.3%. See the
+[comparison baselines](../concepts/scoring.md#the-floors).
 
-**Calibration is the claim worth trusting here.** Measured over 2,141 test ties:
-says 55.1% happens 55.7%, says 64.7% happens 64.8%, says 74.3% happens 74.3%,
-says 83.9% happens 86.3%.
+The [historical calibration bands](../concepts/scoring.md#calibration)
+describe tests grouped by season. Competitions overlap in calendar time,
+so training on earlier season labels cannot by itself prove pre-event timing.
 
 ## 4. Reading trophy odds
 
-Trophy odds come from simulating the whole bracket 20,000 times through the tie
-model. They are *not* the tie probabilities multiplied by eye — a side at 70%
-per round across four rounds is a 24% champion.
+The 13 August file used 8,000 simulations per edition. The separate
+85-tournament backtest used 20,000 and ranked the eventual champion first
+in 31.8% of cases, compared with 22.4% for the highest-rated team.
 
-Two honest limits printed on the page:
-
-- **Only the drawn round is a bracket.** Where later rounds are not drawn, they
-  are paired at random in the simulation. CONMEBOL in fact seeds from the round
-  of 16, so the real spread there is slightly tighter than shown.
-- **The favourite usually does not win.** Over 85 backtested tournaments the
-  model's favourite lifted it 31.8% of the time — better than backing the
-  highest-rated side (22.4%), and still less than a third.
+**Completed editions are retrospective reconstructions.** The simulation
+uses actual pairings and can use Elo and form from later rounds. Its
+`forecast_from` date identifies the opening round. It cannot establish
+which probabilities were saved or available then. Keep these numbers
+separate from [verified match results](../concepts/published-track-record.md).
 
 ## 5. Reading the board
 
@@ -109,7 +97,7 @@ apart:
 
 | | source | when it is missing |
 |---|---|---|
-| who played, the round, the model's price on the tie | our own forecast artifact | never — it is a file on disk |
+| who played, the round, the model's price on the tie | our own forecast artifact | unavailable if the artifact or edition is missing |
 | timeline, commentary, lineups, stats, head-to-head | ESPN, live | the page says so and keeps the tie |
 
 The join between them is by **name and date**, because the forecast artifact

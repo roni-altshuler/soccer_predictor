@@ -54,7 +54,12 @@ export const DOCS = {
   evaluation: {
     path: 'docs/handbook/concepts/evaluation.md',
     title: 'Evaluation',
-    blurb: 'Walk-forward against live, and the record that keeps them apart',
+    blurb: 'Historical tests, saved forecasts and the limits of each sample',
+  },
+  trackRecord: {
+    path: 'docs/handbook/concepts/published-track-record.md',
+    title: 'Verified accuracy',
+    blurb: 'Which forecasts and regulation-time results count toward accuracy',
   },
   data: {
     path: 'docs/handbook/concepts/data.md',

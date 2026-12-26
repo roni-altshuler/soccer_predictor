@@ -1,4 +1,5 @@
 import fs from 'fs'
+import ignore from 'ignore'
 import path from 'path'
 
 import { DOCS, docsUrl, type DocKey } from '@/lib/docs'
@@ -50,6 +51,17 @@ describe('the documentation the app links to', () => {
       (key) => !fs.existsSync(path.join(ROOT, DOCS[key].path)),
     )
     expect(missing).toEqual([])
+  })
+
+  it('ships the handbook route and every registered source in the deployment package', () => {
+    const ignored = ignore().add(fs.readFileSync(path.join(ROOT, '.vercelignore'), 'utf8'))
+    const route = 'src/app/(app)/docs/[[...slug]]/page.tsx'
+    const registered = Object.values(DOCS).map(doc => doc.path).sort()
+    expect(registered).toEqual(handbookFiles().map(file => path.relative(ROOT, file).split(path.sep).join('/')).sort())
+    expect(ignored.filter([route, ...registered])).toEqual([route, ...registered])
+    expect(ignored.ignores('docs/reviews/unrelated.png')).toBe(true)
+    expect(ignored.ignores('backend/data/models/unrelated.pkl')).toBe(true)
+    expect(docsUrl('trackRecord')).toBe('/docs/concepts/published-track-record')
   })
 
   it('gives every document a title and a one-line description', () => {

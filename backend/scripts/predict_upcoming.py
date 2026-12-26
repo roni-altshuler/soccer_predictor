@@ -1,9 +1,8 @@
 """
 Predict upcoming matches and store predictions for tracking.
 
-Fetches scheduled matches from ESPN for all leagues, generates
-predictions using the per-league Dixon-Coles model, and stores
-them as pending predictions (no outcome yet) for the accuracy dashboard.
+Stores the first pending pick for each explicitly scheduled ESPN event in
+the monthly match archive. Separate from the season snapshot accuracy ledger.
 
 Usage:
     python -m backend.scripts.predict_upcoming
@@ -16,13 +15,15 @@ import math
 import logging
 import re
 import unicodedata
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import httpx
 import argparse
 
 import numpy as np
+
+from backend.services.data.provider_status import write_json_atomic
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -362,7 +363,7 @@ _TUNING_CACHE: Optional[Dict] = None
 
 
 # ── Load league params from single source of truth ──
-def _load_league_params() -> Dict:
+def _load_league_params() -> Tuple[Dict, Dict]:
     """Load per-league configuration from league_params.json."""
     params_file = Path(__file__).parent.parent / "data" / "league_params.json"
     if params_file.exists():
@@ -1136,6 +1137,79 @@ def compute_h2h_features(
     return advantage, avg_goals, len(h2h)
 
 
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _espn_id(value: object) -> str:
+    if not re.fullmatch(r"[1-9][0-9]*", str(value)):
+        raise ValueError("Missing or invalid ESPN ID")
+    return str(value)
+
+
+def _kickoff(value: object) -> datetime:
+    """Require an explicit clock and valid offset, including ESPN minute clocks."""
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
+        r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?(?:Z|[+-][0-9]{2}:[0-5][0-9])",
+        value,
+    ):
+        raise ValueError("Expected a timezone-aware ESPN kickoff")
+    if value.endswith("-00:00"):
+        raise ValueError("Unknown ESPN kickoff offset")
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _scheduled_fixture(event: dict, now: datetime, end: datetime) -> Optional[dict]:
+    """Require positive pre-match evidence. Never infer a start from a date."""
+    (comp,) = event["competitions"]
+    sources = (comp, event) if "status" in event else (comp,)
+    for source in sources:
+        status = source.get("status", {}).get("type", {})
+        if not status.get("name"):
+            logger.warning("Missing status for ESPN event %s", event["id"])
+        if (
+            status.get("name") != "STATUS_SCHEDULED"
+            or status.get("state", "pre") != "pre"
+            or status.get("completed", False) is not False
+        ):
+            return None
+    if comp.get("timeValid") is not True:
+        logger.warning("No confirmed kickoff for ESPN event %s", event["id"])
+        return None
+    event_id = _espn_id(event["id"])
+    kickoff = _kickoff(event["date"])
+    if kickoff <= now or kickoff.date() > end.date():
+        logger.warning("Kickoff outside prediction window for ESPN event %s", event_id)
+        return None
+    if _espn_id(comp["id"]) != event_id or _kickoff(comp["date"]) != kickoff:
+        raise ValueError("Conflicting ESPN event identity or kickoff")
+
+    sides = {c["homeAway"]: c["team"] for c in comp["competitors"]}
+    if len(comp["competitors"]) != 2 or set(sides) != {"home", "away"}:
+        raise ValueError("Ambiguous fixture participants")
+    home, away = sides["home"], sides["away"]
+    names = [home["displayName"], away["displayName"]]
+    if (
+        any(not isinstance(name, str) or not name.strip() for name in names)
+        or names[0].strip() == names[1].strip()
+        or _espn_id(home["id"]) == _espn_id(away["id"])
+    ):
+        raise ValueError("Invalid fixture participants")
+
+    venue = comp.get("venue") or {}
+    return {
+        "id": event_id,
+        "date": kickoff.isoformat(),
+        "home_team": names[0],
+        "away_team": names[1],
+        "home_id": str(home["id"]),
+        "away_id": str(away["id"]),
+        "venue": venue.get("fullName", ""),
+        "city": (venue.get("address") or {}).get("city", ""),
+    }
+
+
 async def fetch_upcoming_matches(
     client: httpx.AsyncClient, espn_id: str, days_ahead: int = 14
 ) -> List[dict]:
@@ -1147,99 +1221,111 @@ async def fetch_upcoming_matches(
     """
     if days_ahead < 0:
         raise ValueError("days_ahead must be non-negative")
-    matches = []
-    today = datetime.now()
-    fmt = lambda d: f"{d.year}{d.month:02d}{d.day:02d}"
+    today = _utc_now()
+
+    def fmt(day: datetime) -> str:
+        return day.strftime("%Y%m%d")
 
     # Fetch from today to N days ahead
     start = today
     end = today + timedelta(days=days_ahead)
     date_range = f"{fmt(start)}-{fmt(end)}"
 
-    url = f"https://site.web.api.espn.com/apis/site/v2/sports/soccer/{espn_id}/scoreboard?dates={date_range}&limit=100"
+    url = (
+        f"https://site.web.api.espn.com/apis/site/v2/sports/soccer/{espn_id}/scoreboard"
+    )
     try:
-        resp = await client.get(url, timeout=15)
+        resp = await client.get(
+            url, params={"dates": date_range, "limit": 100}, timeout=15
+        )
         responses = [resp]
         if resp.status_code == 400:
             responses = []
             for offset in range(days_ahead + 1):
                 day = fmt(start + timedelta(days=offset))
                 daily = await client.get(
-                    f"https://site.web.api.espn.com/apis/site/v2/sports/soccer/{espn_id}/scoreboard",
-                    params={"dates": day, "limit": 100}, timeout=15,
+                    url, params={"dates": day, "limit": 100}, timeout=15,
                 )
                 daily.raise_for_status()
                 responses.append(daily)
 
-        events = {}
+        events: Dict[str, Optional[dict]] = {}
+        observed = _utc_now()
         for response in responses:
             response.raise_for_status()
             data = response.json()
             if not isinstance(data, dict) or not isinstance(data.get("events"), list):
                 raise ValueError("ESPN scoreboard response must contain an events list")
+            if "leagues" in data and [
+                lg["slug"] for lg in data["leagues"]
+            ] != [espn_id]:
+                raise ValueError("Unexpected ESPN competition")
             for event in data["events"]:
-                if not isinstance(event, dict) or not event.get("id"):
-                    raise ValueError("ESPN scoreboard event is missing its id")
-                events[str(event["id"])] = event
-
-        for event in events.values():
-            comp = event.get("competitions", [{}])[0]
-            status = comp.get("status", {}).get("type", {}).get("name", "")
-
-            # Only scheduled/pre-match — not finished, not in progress
-            if "FINAL" in status or "FULL_TIME" in status or "IN_PROGRESS" in status:
-                continue
-
-            home_c = next(
-                (c for c in comp.get("competitors", []) if c.get("homeAway") == "home"), None
-            )
-            away_c = next(
-                (c for c in comp.get("competitors", []) if c.get("homeAway") == "away"), None
-            )
-            if not home_c or not away_c:
-                continue
-
-            venue = comp.get("venue", {})
-            matches.append({
-                "id": str(event.get("id", "")),
-                "date": event.get("date", ""),
-                "home_team": home_c.get("team", {}).get("displayName", "Unknown"),
-                "away_team": away_c.get("team", {}).get("displayName", "Unknown"),
-                "venue": venue.get("fullName", ""),
-                "city": venue.get("address", {}).get("city", ""),
-            })
+                event_id = _espn_id(event["id"])
+                fixture = _scheduled_fixture(event, observed, end)
+                if event_id in events and events[event_id] != fixture:
+                    raise ValueError("Conflicting ESPN fixtures for one event")
+                events[event_id] = fixture
     except Exception as e:
         raise RuntimeError(f"Could not fetch upcoming fixtures for {espn_id}") from e
 
-    return matches
+    return [fixture for fixture in events.values() if fixture is not None]
+
+
+def _read_archive(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data["predictions"]
+    if not isinstance(rows, list) or data.get("count", len(rows)) != len(rows):
+        raise ValueError(f"Incomplete prediction archive: {path.name}")
+    return data
+
+
+def _archived_ids() -> set[str]:
+    # An unreadable month could already contain this event. Stop before appending.
+    return {
+        _espn_id(row["match_id"])
+        for path in DATA_DIR.glob("predictions_*.json")
+        for row in _read_archive(path)["predictions"]
+    }
+
+
+def _append_predictions(predictions_by_month: Dict[str, list]) -> Dict[str, int]:
+    """Recheck after inference. A reschedule never authorizes a second pick."""
+    seen = _archived_ids()
+    counts: Dict[str, int] = {}
+    for month, candidates in predictions_by_month.items():
+        path = DATA_DIR / f"predictions_{month}.json"
+        data: dict = (
+            _read_archive(path)
+            if path.exists()
+            else {"month": month, "predictions": []}
+        )
+        rows = data["predictions"]
+        initial = len(rows)
+        for pick in candidates:
+            event_id = _espn_id(pick["match_id"])
+            if event_id in seen:
+                continue
+            kickoff = _kickoff(pick["kickoff_at"])
+            if not _kickoff(pick["prediction_timestamp"]) <= _utc_now() < kickoff:
+                logger.warning("Withheld pick outside pre-match window: %s", event_id)
+                continue
+            rows.append(pick)
+            seen.add(event_id)
+            league = pick["league"]
+            counts[league] = counts.get(league, 0) + 1
+        if len(rows) > initial:
+            data["count"] = len(rows)
+            write_json_atomic(path, data)
+            logger.info("%s: %d total predictions", path.name, len(rows))
+    return counts
 
 
 async def predict_upcoming(days_ahead: int = 14):
-    """Main routine: fetch upcoming matches and generate predictions."""
+    """Fetch scheduled games and save new picks without upgrading old ones."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    existing_ids = _archived_ids()
     elo = EloPredictor()
-
-    # Load existing predictions to avoid duplicates. Unsettled records made
-    # by a legacy engine are UPGRADE candidates: if the unified model can
-    # score them now, we re-predict and replace (this also repairs records
-    # stored against bracket placeholders like "Round of 32 11 Winner" —
-    # the ESPN event id is stable, so once the real teams are known the
-    # upgraded record carries them). fetch_upcoming_matches only returns
-    # pre-match fixtures, so an in-play or finished match can never be
-    # rewritten.
-    existing_ids = set()
-    legacy_pending_ids = set()
-    for f in DATA_DIR.glob("predictions_*.json"):
-        try:
-            with open(f) as fh:
-                data = json.load(fh)
-            for p in data.get("predictions", []):
-                existing_ids.add(p["match_id"])
-                model = str(p.get("model_used") or "")
-                if p.get("actual_winner") is None and not model.startswith("unified"):
-                    legacy_pending_ids.add(p["match_id"])
-        except Exception:
-            continue
 
     all_upcoming: List[dict] = []
     league_results_map: Dict[str, List[dict]] = {}  # espn_id → completed results
@@ -1250,22 +1336,9 @@ async def predict_upcoming(days_ahead: int = 14):
             for m in matches:
                 m["league"] = league_name
                 m["espn_id"] = espn_id
-            # Keep genuinely new matches plus legacy-engine upgrade candidates.
-            new_matches = []
-            n_new = n_upgrade = 0
-            for m in matches:
-                if m["id"] not in existing_ids:
-                    m["is_upgrade"] = False
-                    new_matches.append(m)
-                    n_new += 1
-                elif m["id"] in legacy_pending_ids:
-                    m["is_upgrade"] = True
-                    new_matches.append(m)
-                    n_upgrade += 1
+            new_matches = [m for m in matches if m["id"] not in existing_ids]
             all_upcoming.extend(new_matches)
-            logger.info(
-                f"  Found {len(matches)} upcoming, {n_new} new, {n_upgrade} legacy upgrade candidates"
-            )
+            logger.info("  Found %d upcoming, %d new", len(matches), len(new_matches))
 
             # Pre-fetch completed results per league (for real features)
             if new_matches:
@@ -1276,6 +1349,8 @@ async def predict_upcoming(days_ahead: int = 14):
         logger.info("No new upcoming matches to predict.")
         return
 
+    if len({m["id"] for m in all_upcoming}) != len(all_upcoming):
+        raise ValueError("One ESPN event appeared in multiple competitions")
     all_upcoming.sort(key=lambda m: m["date"])
     logger.info(f"Total new upcoming matches to predict: {len(all_upcoming)}")
 
@@ -1288,6 +1363,8 @@ async def predict_upcoming(days_ahead: int = 14):
     predictions_by_month: Dict[str, list] = {}
 
     for m in all_upcoming:
+        if _kickoff(m["date"]) <= _utc_now():
+            continue
         match_date_str = m["date"][:10]
         month_key = match_date_str[:7]
         league = m["league"]
@@ -1319,12 +1396,6 @@ async def predict_upcoming(days_ahead: int = 14):
         unified = None if dc_pred is not None else _predict_unified(m, espn_id, gender)
         if unified is not None:
             unified_leagues_used.add(league)
-
-        # Upgrade candidates only ever move legacy -> a real model. If neither
-        # DC nor the unified model can score this fixture, keep the existing
-        # record untouched.
-        if m.get("is_upgrade") and unified is None and dc_pred is None:
-            continue
 
         # ── Neural model prediction (legacy fallback, when available) ──
         nn_probs = None
@@ -1416,6 +1487,10 @@ async def predict_upcoming(days_ahead: int = 14):
 
         record = {
             "match_id": m["id"],
+            "competition_id": espn_id,
+            "home_team_id": m["home_id"],
+            "away_team_id": m["away_id"],
+            "kickoff_at": m["date"],
             "home_team": m["home_team"],
             "away_team": m["away_team"],
             "league": league,
@@ -1462,7 +1537,7 @@ async def predict_upcoming(days_ahead: int = 14):
             "scoreline_correct": None,
             "scoreline_in_top5": None,
             "goals_diff": None,
-            "prediction_timestamp": datetime.now().isoformat(),
+            "prediction_timestamp": _utc_now().isoformat(),
             "outcome_timestamp": None,
         }
 
@@ -1470,46 +1545,8 @@ async def predict_upcoming(days_ahead: int = 14):
             predictions_by_month[month_key] = []
         predictions_by_month[month_key].append(record)
 
-    # Merge into existing monthly files (or create new ones)
-    new_count = 0
-    for month_key, new_preds in predictions_by_month.items():
-        file_path = DATA_DIR / f"predictions_{month_key}.json"
-
-        if file_path.exists():
-            with open(file_path) as f:
-                existing = json.load(f)
-            existing_preds = existing.get("predictions", [])
-            by_id = {p["match_id"]: i for i, p in enumerate(existing_preds)}
-            added = 0
-            for p in new_preds:
-                idx = by_id.get(p["match_id"])
-                if idx is None:
-                    existing_preds.append(p)
-                    added += 1
-                elif (
-                    existing_preds[idx].get("actual_winner") is None
-                    and not str(existing_preds[idx].get("model_used") or "").startswith("unified")
-                    and str(p.get("model_used") or "").startswith("unified")
-                ):
-                    # Legacy → unified upgrade of an unsettled pre-match pick.
-                    existing_preds[idx] = p
-                    added += 1
-            existing["predictions"] = existing_preds
-            existing["count"] = len(existing_preds)
-            new_count += added
-        else:
-            existing = {"month": month_key, "count": len(new_preds), "predictions": new_preds}
-            new_count += len(new_preds)
-
-        with open(file_path, "w") as f:
-            json.dump(existing, f, indent=2)
-        logger.info(f"  {file_path.name}: {len(existing['predictions'])} total predictions")
-
-    # Report
-    by_league: Dict[str, int] = {}
-    for preds in predictions_by_month.values():
-        for p in preds:
-            by_league[p["league"]] = by_league.get(p["league"], 0) + 1
+    by_league = _append_predictions(predictions_by_month)
+    new_count = sum(by_league.values())
 
     logger.info(f"\n{'='*60}")
     logger.info("UPCOMING MATCH PREDICTIONS COMPLETE")

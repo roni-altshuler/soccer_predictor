@@ -3,21 +3,8 @@ import userEvent from '@testing-library/user-event'
 
 import HomePage from '@/app/(app)/page'
 
-/**
- * Today — the scores list, and the record behind its percentages.
- *
- * Every fixture row on this page carries a 1X2 triple, and a claim a reader
- * cannot check is decoration. The evidence panel is deliberately not a tab and
- * not a link: a tab is a place things go to be unread. It renders below the
- * list, on the page that makes the claims.
- *
- * These tests pin the three properties that make that worth doing:
- *
- *   1. the panel is present, and the scores list still opens the page
- *   2. an unscored live record says so plainly rather than going blank
- *   3. a failed evidence fetch does not take the scores list down with it
- */
-
+/** Matchday uses a separate archive from the season report shown below it.
+ * An unavailable report must never hide the scores or imply a zero sample. */
 const MATCHES = {
   live: [],
   upcoming: [
@@ -85,21 +72,22 @@ describe('HomePage — the list, and the record behind it', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: /Arsenal.*Fulham/ })).toBeInTheDocument())
 
     // ...and the claim it makes is checkable on the same page.
-    expect(screen.getByText(/How accurate is this\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/Season forecast evidence/i)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('43,433')).toBeInTheDocument())
     expect(screen.getByText('0.59303')).toBeInTheDocument()
   })
 
-  it('says the live record is genuinely zero rather than pending', async () => {
-    // The honest failure mode. A site that hides its live number until it
-    // flatters is doing the same thing as one that fakes it.
+  it('scopes zero to the older report and links to strict eligibility separately', async () => {
     mockFetch()
     render(<HomePage />)
 
     await waitFor(() =>
-      expect(screen.getByText(/Nothing scored yet/i)).toBeInTheDocument(),
+      expect(screen.getByText(/older report contains zero scored matches/i)).toBeInTheDocument(),
     )
-    expect(screen.getByText(/genuinely zero rather than pending/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'accuracy record' })).toHaveAttribute('href', '/accuracy')
+    expect(screen.getByRole('link', { name: 'Season forecast record' })).toHaveAttribute('href', '/evaluation')
+    expect(screen.getByText(/separate archive/)).toBeInTheDocument()
+    expect(screen.queryByText(/recorded before kickoff|live published forecasts/i)).not.toBeInTheDocument()
   })
 
   it('keeps the scores list when the evidence fetch fails', async () => {
@@ -109,9 +97,9 @@ describe('HomePage — the list, and the record behind it', () => {
     render(<HomePage />)
 
     await waitFor(() => expect(screen.getByRole('link', { name: /Arsenal.*Fulham/ })).toBeInTheDocument())
-    expect(screen.getByText(/How accurate is this\?/i)).toBeInTheDocument()
-    expect(screen.getByText('Live record not available.')).toBeInTheDocument()
-    expect(screen.queryByText(/Nothing scored yet/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Season forecast evidence/i)).toBeInTheDocument()
+    expect(screen.getByText('Saved forecast aggregate unavailable.')).toBeInTheDocument()
+    expect(screen.queryByText(/older report contains zero scored matches/)).not.toBeInTheDocument()
   })
 
   it('follows a club from the matchday and immediately filters fixtures', async () => {
@@ -146,6 +134,6 @@ describe('HomePage — the list, and the record behind it', () => {
     const spotlight = screen.getByRole('region', { name: 'Match spotlight' })
     expect(fixture.compareDocumentPosition(spotlight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Follow clubs', exact: true })).toHaveAttribute('href', '#matchday-follow-tools')
-    expect(screen.getByText(/How accurate is this\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/Season forecast evidence/i)).toBeInTheDocument()
   })
 })

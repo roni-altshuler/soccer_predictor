@@ -123,24 +123,32 @@ describe('ProjectedTable', () => {
 describe('EvidencePanel', () => {
   const historical = { available: true, n: 43433, brier: 0.59303, ece: 0.0099 }
 
-  it('keeps historical and live in separate blocks', () => {
+  it('keeps historical tests and saved forecasts in separate blocks', () => {
     render(<EvidencePanel historical={historical} live={{ n: 0 }} />)
     expect(screen.getByText(/Historical walk-forward/i)).toBeInTheDocument()
-    expect(screen.getByText(/Live published forecasts/i)).toBeInTheDocument()
+    expect(screen.getByText(/Saved forecast aggregate/i)).toBeInTheDocument()
     expect(screen.getByText('43,433')).toBeInTheDocument()
   })
 
-  it('says an empty live sample is empty rather than rendering a zero', () => {
+  it('shows an explicit zero count without a perfect score or eligibility claim', () => {
     render(<EvidencePanel historical={historical} live={{ n: 0 }} />)
-    expect(screen.getByText(/Nothing scored yet/i)).toBeInTheDocument()
-    expect(screen.getByText(/genuinely zero rather than pending/i)).toBeInTheDocument()
+    expect(screen.getByText(/older report contains zero scored matches/i)).toBeInTheDocument()
+    expect(screen.queryByText(/every forecast is recorded before kickoff/i)).not.toBeInTheDocument()
     // A 0.00000 Brier would read as a perfect model.
     expect(screen.queryByText('0.00000')).not.toBeInTheDocument()
   })
 
-  it('flags a small live sample instead of presenting it as evidence', () => {
+  it('flags a small sample of saved forecasts', () => {
     render(<EvidencePanel historical={historical} live={{ n: 40, brier: 0.55, ece: 0.02 }} />)
-    expect(screen.getByText(/too few to conclude anything/i)).toBeInTheDocument()
+    expect(screen.getByText(/small sample/i)).toBeInTheDocument()
+  })
+
+  it('keeps a non-empty archive scoped to the older report', () => {
+    render(<EvidencePanel historical={historical} live={{ n: 1380, brier: 0.60714 }} matchday />)
+    expect(screen.getByText('1,380')).toBeVisible()
+    expect(screen.getByText('0.60714')).toBeVisible()
+    expect(screen.getByText(/without verifying original kickoff times or regulation-time scores/)).toBeVisible()
+    expect(screen.queryByText(/live published forecasts/i)).not.toBeInTheDocument()
   })
 
   it('hands off to the handbook instead of explaining the metrics in place', () => {

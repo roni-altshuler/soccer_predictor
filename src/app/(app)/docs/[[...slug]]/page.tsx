@@ -160,7 +160,7 @@ export default async function DocsPage({
             ),
             code: ({ children, className }) =>
               className ? (
-                <code className={`${className} block overflow-x-auto rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-3 font-mono text-[12px] text-[var(--text-secondary)]`}>
+                <code className={`${className} block whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-3 font-mono text-[12px] text-[var(--text-secondary)]`}>
                   {children}
                 </code>
               ) : (

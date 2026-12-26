@@ -370,7 +370,7 @@ export function PredictionResult({ prediction, className }: PredictionResultProp
 
       <Separator className="opacity-50" />
       <p className="text-center text-[10px] text-[var(--text-tertiary)]">
-        A model probability, not a recommendation. Scored against the closing line on the accuracy page.
+        This estimate is for research only. The Accuracy page counts only forecasts with verified match evidence.
       </p>
     </motion.div>
   )
