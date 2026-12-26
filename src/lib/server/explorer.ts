@@ -5,6 +5,7 @@ import { gunzip } from 'node:zlib'
 import index from '../../../backend/data/explorer/index.json'
 import crestData from '@/data/teamCrests.json'
 import { competitionsWithProjections, type Competition, type ExplorerQuery, type Game, type Journey } from '@/lib/explorer'
+import { matchSheets } from '@/lib/dflMatchSheets'
 import { readCompletedRegularSeason } from '@/lib/completedRegularSeason'
 import { matchEvidence } from '@/lib/matchEvidence'
 import { normTeam } from '@/lib/normTeam'
@@ -78,11 +79,27 @@ async function journeys(games: Game[], id: string, year: number) {
   return Object.fromEntries(byTeam)
 }
 
+// Nine July fixtures in the frozen archive are filed under the previous year.
+// Reconcile only these season views. Never modify the source or the forecast feed.
+function germanSecondTier(seasons: Record<string, Game[]>) {
+  if (!seasons[2022] || !seasons[2023]) return seasons
+  const isOpener = (g: Game) => g.phase === '2023-24-german-2-bundesliga' &&
+    /^2023-07-(28|29|30)T/.test(g.date)
+  const moved = seasons[2022].filter(isOpener)
+  const existing = new Set(seasons[2023].map(g => g.id))
+  return {
+    ...seasons,
+    2022: seasons[2022].filter(g => !isOpener(g)),
+    2023: [...moved.filter(g => !existing.has(g.id)), ...seasons[2023]].sort((a, b) => a.date.localeCompare(b.date)),
+  }
+}
+
 export async function explorerData(query: ExplorerQuery) {
   const competition = competitions.find(c => c.id === (query.competition || 'eng.1'))
   if (!competition) return null
   const { years, id } = competition
-  const seasons = await competitionGames(id)
+  const archive = await competitionGames(id)
+  const seasons = id === 'ger.2' ? germanSecondTier(archive) : archive
   const year = query.season ? Number(query.season)
     : (query.match && years.find(y => seasons[y]?.some(g => g.id === query.match))) ||
       years.find(y => seasons[y]?.some(g => g.score)) || years[0]
@@ -90,7 +107,10 @@ export async function explorerData(query: ExplorerQuery) {
   const games = seasons[year]
   const supported = competitionsWithProjections.includes(id) && year >= 2025
   const [paths] = supported ? await Promise.all([journeys(games, id, year), addRecorded(games, id)]) : [{}]
-  return { competition, year, games, paths: paths as Record<string, Journey>, competitions,
+  const sheets = year === 2022 && (id === 'ger.1' || id === 'ger.2')
+    ? matchSheets((await import('@/data/dfl-match-sheets.v1.json')).default, id, year, games)
+    : []
+  return { competition, year, games, sheets, paths: paths as Record<string, Journey>, competitions,
     asOf: index.asOf, report: index.report, results: index.results }
 }
 

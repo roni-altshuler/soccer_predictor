@@ -42,7 +42,7 @@ function ModelNotes({ data }: { data: ExplorerData }) {
 }
 
 export function SeasonExplorer({ data, query }: { data: ExplorerData; query: ExplorerQuery }) {
-  const { competition, year, games, competitions } = data
+  const { competition, year, games, competitions, sheets } = data
   const { id, kind } = competition
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -56,6 +56,7 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
   const tabs = [['results', 'Results'], ['fixtures', 'Fixtures'], ['knockout', kind === 'league' ? 'Playoffs' : 'Knockout']]
     .filter(([key]) => filterGames(subset, team, '', key).length > 0)
   const visible = filterGames(subset, team, phase, view)
+  const withLineups = sheets.length ? visible.filter(g => sheets.some(s => s.match === g.id)) : []
   const index = visible.findIndex(g => g.id === match)
   const game = visible[index]
   const mls = id === 'usa.1'
@@ -89,6 +90,9 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
     </div>
     <div className={s.shortcuts}>
       {shortcuts.map(([cid, name]) => <button key={cid} aria-pressed={cid === id} onClick={() => navigate({ competition: cid })}>{name}</button>)}
+      {!(id === 'ger.1' && year === 2022) && <button onClick={() => navigate({
+        competition: 'ger.1', season: '2022', match: '2023-05-27-122-32',
+      })}>Köln vs Bayern · 2022/23 lineups</button>}
     </div>
     <div className={s.controls}>
       <CompetitionSelect options={options} kind="Competition" value={id} onChange={competition => navigate({ competition })} className="min-w-0" />
@@ -104,6 +108,20 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
         {phases.map(p => <option key={p}>{p}</option>)}
       </select>}
     </div>
+    {id === 'ger.2' && (year === 2022 || year === 2023) && games.length < 306 &&
+      <p className={s.coverage}>Partial season · {games.length} of 306 matches in this archive. Team results cover recorded games only.</p>}
+    {withLineups.length > 0 && <div className={s.sheetPicker}>
+      <span>DFL match sheets · {withLineups.length} of {visible.length} in this list</span>
+      <select aria-label="Matches with DFL lineups" value={withLineups.some(g => g.id === match) ? match : ''}
+        onChange={e => {
+          const next = withLineups.find(g => g.id === e.target.value)
+          if (next) selectGame(next)
+        }}>
+        <option disabled value="">Choose a lineup</option>
+        {withLineups.map(g => <option key={g.id} value={g.id}>{matchDate(g.date)} · {g.home} vs {g.away}</option>)}
+      </select>
+      {withLineups.some(g => g.id === match) && <a href="#match-sheet">Jump to match sheet</a>}
+    </div>}
     {pending && <p role="status">Loading season…</p>}
     {query.match && !games.some(g => g.id === query.match) && <p role="status">This match isn’t in the archive. Showing the edition instead.</p>}
     {team && <TeamJourney key={team} games={games} team={team} game={game} path={data.paths[team]}
@@ -129,7 +147,7 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
         </div>
       </aside>
       <div className="min-w-0 scroll-mt-20">
-        <MatchReview key={game.id} game={game} games={games} competition={competition}
+        <MatchReview key={game.id} game={game} games={games} competition={competition} sheets={sheets} teamFilter={team}
           onTeam={team => update({ team, view, match })} onSelect={selectGame} />
         <div className={s.links}>
           {competitionsWithProjections.includes(id) && <Link href={'/leagues/' + id}>League hub <ArrowUpRight size={14} /></Link>}
@@ -138,7 +156,7 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
           <Link href="/accuracy">Model record <ArrowUpRight size={14} /></Link>
         </div>
         <ModelNotes data={data} />
-        <p className={s.source}>ESPN &amp; Football-Data.co.uk · Snapshot {matchDate(data.asOf)} · Times in UTC.
+        <p className={s.source}>{sheets.length > 0 && 'Results and stats · '}ESPN &amp; Football-Data.co.uk · Snapshot {matchDate(data.asOf)} · Times in UTC.
           Schedules can change. Some seasons have partial coverage.</p>
       </div>
     </div>
