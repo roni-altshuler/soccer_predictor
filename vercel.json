@@ -1,4 +1,7 @@
 {
+  "git": {
+    "deploymentEnabled": false
+  },
   "buildCommand": "next build",
   "devCommand": "next dev",
   "installCommand": "npm install",
