@@ -12,6 +12,8 @@
 
 **Live demo.** Matchday, Forecast Lab and Accuracy open the last public release. This repository includes revised forecast labels, checks on the first saved Matchday pick and a corrected handbook. These changes await a separate site release.
 
+**Archived lineups · local preview only.** [Run locally](#run-locally), then choose **Explore → [Köln vs Bayern · 2022/23 lineups](http://localhost:3000/explore?competition=ger.1&season=2022&match=2023-05-27-122-32)**. Seven match sheets cover 207 players. Only Köln–Bayern includes a shot map with expected goals (xG). It uses recorded events and contains no live feed or footage. [Deutsche Fußball Liga (DFL) · Bassek et al. (2025)](docs/DFL_MATCH_SHEETS.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
 > **Forecast record · 25 December 2026**
 >
 > No settled games qualified for a verified hit rate. The [saved record](backend/data/evaluation/track_record.json) contains 5,041 unverified entries and 93 games without a matched forecast.
