@@ -46,6 +46,33 @@ try {
   await button('Knockout').click()
   await noOverflow()
   console.log('World Cup replay, shootout, team and round filters passed')
+
+  // The same season stays mounted. Back must restore the detail, not just the URL.
+  const rows = page.getByRole('complementary', { name: 'Season matches' })
+  const final = 'competition=uefa.champions&season=2025&view=knockout&match=401862897'
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    await visit(final)
+    const original = page.url()
+    const chooser = button(/Choose match/)
+    if (width === 390) await chooser.click()
+    await rows.locator('[data-expanded] > button').nth(1).press('Enter')
+    await article.locator('header').getByText('Bayern Munich', { exact: true }).waitFor()
+    const semifinal = page.url()
+    assert.equal(new URL(semifinal).searchParams.get('match'), '401862895')
+    if (width === 390) assert(await chooser.evaluate(el => el === document.activeElement))
+    await page.goBack()
+    await page.waitForURL(original)
+    await article.locator('header').getByText('Arsenal', { exact: true }).waitFor()
+    assert.match(await rows.locator('[aria-current=true]').textContent(), /Arsenal/)
+    assert.equal(await button('Knockout').getAttribute('aria-pressed'), 'true')
+    await page.goForward()
+    await page.waitForURL(semifinal)
+    await article.locator('header').getByText('Bayern Munich', { exact: true }).waitFor()
+    await noOverflow()
+  }
+  console.log('Same-season match history, selection and mobile focus passed')
+
   await page.setViewportSize({ width: 390, height: 850 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await visit('competition=usa.1&season=2026&view=knockout&team=Vancouver+Whitecaps')

@@ -14,5 +14,5 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
     <p className="my-4">We haven’t recorded this competition or season yet.</p>
     <Link className="underline" href="/explore">Browse available seasons</Link>
   </section>
-  return <SeasonExplorer key={data.competition.id + data.year} data={data} query={query} />
+  return <SeasonExplorer key={data.competition.id + data.year} data={data} />
 }
