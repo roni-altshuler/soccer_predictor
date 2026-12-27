@@ -1,10 +1,6 @@
 import { redirect } from 'next/navigation'
 
-/**
- * Superseded surface — zero inbound links anywhere in the product. Today
- * (`/`) shows what is on with the date strip, and each league page carries
- * its own fixture list.
- */
+// Keep bookmarks on the same saved-estimate view as the Matchday link.
 export default function UpcomingRedirect() {
-  redirect('/')
+  redirect('/lab')
 }

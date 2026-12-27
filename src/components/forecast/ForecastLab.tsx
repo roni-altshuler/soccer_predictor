@@ -10,6 +10,7 @@ import { useTeamWatchlist } from '@/hooks/useTeamWatchlist'
 import { normalizeTeamName, teamMatchesWatchlist } from '@/lib/watchlist'
 import { getLeagueAccent } from '@/lib/leagueAccents'
 import { pointsScenario, type LabData, type LabFixture } from '@/lib/forecastLab'
+import { useCutoffClock } from '@/hooks/useCutoffClock'
 import { cn } from '@/lib/utils'
 
 const panel = 'rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)]'
@@ -19,7 +20,11 @@ const percent = (p: number) => `${(p * 100).toFixed(1)}%`
 const dayLabel = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 export function ForecastLab({ initialData, initialFixture }: { initialData: LabData; initialFixture?: string }) {
-  const [data, setData] = useState(initialData)
+  const [saved, setSaved] = useState(initialData)
+  const now = useCutoffClock(saved.observedAt, saved.fixtures.map(f => Date.parse(f.kickoffAt ?? '')))
+  const data = useMemo(() => ({
+    ...saved, fixtures: saved.fixtures.filter(f => f.kickoffAt && Date.parse(f.kickoffAt) > now),
+  }), [saved, now])
   const [selected, setSelected] = useState(initialFixture ?? initialData.fixtures[0]?.fixture_uid)
   const [competition, setCompetition] = useState('all')
   const [search, setSearch] = useState('')
@@ -67,9 +72,9 @@ export function ForecastLab({ initialData, initialFixture }: { initialData: LabD
       const response = await fetch(`/api/v1/forecast-lab?fixture=${encodeURIComponent(selected ?? '')}`, { signal: controller.signal, cache: 'no-store' })
       if (!response.ok) throw new Error('Unavailable')
       const next = await response.json() as LabData
-      if (!next.available || !Array.isArray(next.fixtures)) throw new Error('Unavailable')
-      setData(next)
-      setNotice('You’re viewing the latest published forecasts.')
+      if (!next.available || !Array.isArray(next.fixtures) || !Number.isFinite(next.observedAt)) throw new Error('Unavailable')
+      setSaved(next)
+      setNotice('Reloaded the saved season forecasts.')
     } catch {
       if (request.current === controller) setNotice('Couldn’t refresh. Your last loaded forecasts are still here. Try again.')
     } finally {
@@ -87,14 +92,14 @@ export function ForecastLab({ initialData, initialFixture }: { initialData: LabD
     }
   }
 
-  const stale = Boolean(data.generatedAt && new Date(`${data.from}T00:00:00Z`).getTime() - Date.parse(data.generatedAt) > 48 * 3600000)
+  const stale = Boolean(data.generatedAt && now - Date.parse(data.generatedAt) > 48 * 3600000)
   return (
     <div className="mx-auto max-w-[1440px] px-3 pb-10 pt-6 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent-info)]"><FlaskConical size={14} aria-hidden />Football intelligence, explored</p>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-5xl">Forecast Lab<span className="text-[var(--accent-primary)]">.</span></h1>
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">Every match has more than one story. Explore the chances. Test an outcome. See the points at stake.</p>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">Explore saved season estimates and the points at stake. The schedule can change. We can’t verify when these estimates first became public, so they don’t count toward verified accuracy.</p>
         </div>
         <Link href="/predict" className={cn(control, 'inline-flex items-center gap-2')}><SlidersHorizontal size={15} aria-hidden />Build any matchup<ArrowUpRight size={14} aria-hidden /></Link>
       </header>
@@ -103,14 +108,16 @@ export function ForecastLab({ initialData, initialFixture }: { initialData: LabD
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-1">
           <span><strong className="font-mono text-[var(--text-primary)]">{data.fixtures.length}</strong> recorded forecasts</span>
           <span>{leagues.length} leagues</span>
-          <span>{dayLabel(data.from)} — {dayLabel(data.through)}</span>
+          <span>Next 28 days · UTC{data.fixtures.some(f => f.kickoffAt && Date.parse(f.kickoffAt) >= data.observedAt + 28 * 86400000) && ' + shared fixture'}</span>
+          {data.modelVersion && <span>Model {data.modelVersion}</span>}
         </div>
-        <button onClick={refresh} disabled={refreshing || !interactive} className="flex min-h-11 items-center gap-2 text-xs disabled:opacity-60" aria-label="Refresh forecasts"><RefreshCw size={13} className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} aria-hidden />{refreshing ? 'Refreshing…' : data.generatedAt ? `Generated ${dayLabel(data.generatedAt)}` : 'Retry forecasts'}</button>
+        <button onClick={refresh} disabled={refreshing || !interactive} className="flex min-h-11 items-center gap-2 text-xs disabled:opacity-60" aria-label="Refresh forecasts"><RefreshCw size={13} className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} aria-hidden />{refreshing ? 'Refreshing…' : data.generatedAt ? `Generated ${new Date(data.generatedAt).toISOString().replace('T', ' ').replace('Z', ' UTC')}` : 'Retry forecasts'}</button>
       </div>
       <p role="status" className={cn('text-xs text-[var(--accent-info)]', notice && 'mb-4')}>{notice}</p>
       {stale && <p className="mb-4 rounded-lg border border-[var(--border-color)] p-3 text-xs text-[var(--text-secondary)]">This forecast is more than 48 hours old. Recent results or schedule changes may not be reflected.</p>}
       {initialFixture && !data.fixtures.some((f) => f.fixture_uid === initialFixture) && <p className="mb-4 text-xs text-[var(--text-secondary)]">The shared match is no longer in the upcoming forecast. Explore another match below.</p>}
 
+      {data.available && !data.fixtures.length && <p role="status" className="mb-3 text-sm">No saved estimate has a unique upcoming kickoff in this window. Check the schedule or retry later.</p>}
       {!data.available ? <div className={cn(panel, 'px-6 py-16 text-center')}><FlaskConical className="mx-auto mb-4 text-[var(--text-tertiary)]" aria-hidden /><h2 className="text-lg font-semibold">The lab is waiting for a forecast</h2><p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">The published forecast couldn’t be loaded. Use “Retry forecasts” above to try again.</p></div> :
         <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
           <aside className={cn(panel, 'min-w-0 overflow-hidden')} aria-label="Choose a match">
@@ -136,12 +143,12 @@ export function ForecastLab({ initialData, initialFixture }: { initialData: LabD
           {fixture ? <div className="min-w-0 space-y-4">
             <section className={cn(panel, 'overflow-hidden')} aria-label="Selected forecast">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] px-4 py-2 sm:px-6">
-                <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"><LeagueMark league={fixture.competition_id} size="xs" />{getLeagueAccent(fixture.competition_id).displayName}<span aria-hidden>·</span><time dateTime={fixture.date}>{dayLabel(fixture.date)}</time></div>
+                <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"><LeagueMark league={fixture.competition_id} size="xs" />{getLeagueAccent(fixture.competition_id).displayName}<span aria-hidden>·</span><time dateTime={fixture.kickoffAt ?? fixture.date}>{dayLabel(fixture.date)}{fixture.kickoffAt && ' · ' + fixture.kickoffAt.slice(11, 16) + ' UTC'}</time></div>
                 <button onClick={share} className="flex min-h-11 items-center gap-2 text-xs text-[var(--text-secondary)]"><Share2 size={14} aria-hidden />Share match</button>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 px-4 text-xs text-[var(--text-secondary)] sm:px-6">
-                {fixture.explorerId && fixture.date !== fixture.sourceDate && <span>Rescheduled from {dayLabel(fixture.sourceDate!)}</span>}
-                {!fixture.explorerId && <span>Forecast schedule · Date unconfirmed</span>}
+                {fixture.sourceDate && fixture.date !== fixture.sourceDate && <span>Rescheduled from {dayLabel(fixture.sourceDate)}</span>}
+                <span>Saved schedule · kickoff can change</span>
                 <Link prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-info)]"
                   href={'/explore?competition=' + fixture.competition_id + '&season=' + fixture.season + '&view=fixtures' + (fixture.explorerId ? '&match=' + fixture.explorerId : '')}>
                   Explore the season →

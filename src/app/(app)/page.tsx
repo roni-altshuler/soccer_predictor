@@ -170,9 +170,14 @@ export default function Home() {
           <div>
             <p className="mb-1 text-[10px] uppercase tracking-[0.18em] text-[var(--text-tertiary)]">{dateTitle}</p>
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">Matchday</h1>
-            <Link href="/explore" prefetch={false} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent-info)] hover:underline">
-              Explore seasons, results and predictions <ArrowUpRight size={16} />
-            </Link>
+            <div className="mt-1 flex flex-wrap gap-x-4 text-sm font-semibold text-[var(--accent-info)]">
+              <Link href="/lab" prefetch={false} className="inline-flex min-h-11 items-center gap-1 hover:underline">
+                Upcoming estimates <ArrowUpRight size={16} aria-hidden />
+              </Link>
+              <Link href="/explore" prefetch={false} className="inline-flex min-h-11 items-center hover:underline">
+                Season explorer
+              </Link>
+            </div>
           </div>
           {data && <p className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
             {live.length > 0 && <><span className="h-2 w-2 rounded-full bg-[var(--accent-loss)]" aria-hidden /><span className="text-[var(--live-text)]">{live.length} live</span><span aria-hidden> / </span></>}

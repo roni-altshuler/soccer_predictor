@@ -1,16 +1,28 @@
 import type { FixtureForecast } from '@/components/forecast/FixtureCard'
 import { isValidProbabilityTriple } from '@/lib/probabilityValidation'
 
-export type LabFixture = FixtureForecast & { fixture_uid: string; sourceDate?: string; explorerId?: string }
+export type LabFixture = FixtureForecast & { fixture_uid: string; sourceDate?: string; explorerId?: string; kickoffAt?: string }
 export type LabData = {
   available: boolean
   fixtures: LabFixture[]
   generatedAt: string | null
   trainedThrough: string | null
   modelVersion: string | null
+  observedAt: number
   from: string
   through: string
   excluded: number
+}
+
+/** Require a real instant. Date.parse alone accepts dates, local clocks and
+ * normalized invalid calendar dates. RFC 3339 -00:00 means offset unknown. */
+export function forecastTime(value: unknown): number {
+  if (typeof value !== 'string' || value.endsWith('-00:00') ||
+    !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(value)) return NaN
+  const instant = Date.parse(value)
+  if (!Number.isFinite(instant)) return NaN
+  const day = value.slice(0, 10)
+  return new Date(day).toISOString().slice(0, 10) === day ? instant : NaN
 }
 
 /** A published model output is data, not a trusted UI prop. */
@@ -40,13 +52,20 @@ export function pointsScenario(f: LabFixture, outcome: 'H' | 'D' | 'A' | null) {
 export function labFromArtifact(artifact: unknown, now = new Date(), requested?: string): LabData {
   const from = now.toISOString().slice(0, 10)
   const through = new Date(now.getTime() + 28 * 86400000).toISOString().slice(0, 10)
-  const empty: LabData = { available: false, fixtures: [], generatedAt: null, trainedThrough: null, modelVersion: null, from, through, excluded: 0 }
+  const empty: LabData = { available: false, fixtures: [], generatedAt: null, trainedThrough: null, modelVersion: null, observedAt: now.getTime(), from, through, excluded: 0 }
   if (!artifact || typeof artifact !== 'object') return empty
   const p = artifact as { fixtures?: unknown[]; generated_at?: string; method?: { model_version?: string; trained_through?: string } }
-  if (!Array.isArray(p.fixtures) || !p.generated_at || Number.isNaN(Date.parse(p.generated_at))) return empty
+  if (!Array.isArray(p.fixtures) || !(forecastTime(p.generated_at) <= now.getTime())) return empty
   const valid = p.fixtures.filter(validLabFixture)
-  const fixtures = valid.filter((f) => f.date >= from && (f.date <= through || f.fixture_uid === requested))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.fixture_uid.localeCompare(b.fixture_uid))
+  // A shared link can extend the upper horizon, never the kickoff cutoff.
+  const end = now.getTime() + 28 * 86400000
+  const fixtures = valid.filter((f) => {
+    if (!f.explorerId || typeof f.kickoffAt !== 'string' || f.date !== f.kickoffAt.slice(0, 10)) return false
+    const start = forecastTime(f.kickoffAt)
+    return f.kickoffAt.endsWith('Z') && start > now.getTime() &&
+      (start < end || f.fixture_uid === requested)
+  }).sort((a, b) => (a.kickoffAt ?? a.date).localeCompare(b.kickoffAt ?? b.date) ||
+    a.fixture_uid.localeCompare(b.fixture_uid))
   return { ...empty, available: true, fixtures, excluded: p.fixtures.length - valid.length,
     generatedAt: p.generated_at, trainedThrough: p.method?.trained_through ?? null, modelVersion: p.method?.model_version ?? null }
 }
