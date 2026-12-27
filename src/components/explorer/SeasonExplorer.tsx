@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowUpRight, ChevronLeft, ChevronRight, ListFilter, Sparkles } from 'lucide-react'
 import { CompetitionSelect } from '@/components/forecast/CompetitionSelect'
 import { categories, competitionsWithProjections, exploreHref, filterGames, initialSelection, involves,
@@ -41,15 +41,25 @@ function ModelNotes({ data }: { data: ExplorerData }) {
   </details>
 }
 
-export function SeasonExplorer({ data, query }: { data: ExplorerData; query: ExplorerQuery }) {
+export function SeasonExplorer({ data }: { data: ExplorerData }) {
   const { competition, year, games, competitions, sheets } = data
   const { id, kind } = competition
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [selection, setSelection] = useState(() => initialSelection(games, query))
-  const { team, phase, view, match } = selection
+  // Native history changes keep the season loaded. Read the URL on Back and
+  // Forward too, ignoring repeated keys just as the server does on a shared link.
+  const params = useSearchParams()
+  const single = (key: keyof ExplorerQuery) => {
+    const values = params.getAll(key)
+    return values.length === 1 ? values[0] : undefined
+  }
+  const requestedMatch = single('match')
+  const { team, phase, view, match } = initialSelection(games, {
+    team: single('team'), stage: single('stage'), view: single('view'), match: requestedMatch,
+  })
   const [expanded, setExpanded] = useState(false)
   const list = useRef<HTMLDivElement>(null)
+  const chooser = useRef<HTMLButtonElement>(null)
   const teams = Array.from(new Set(games.flatMap(g => [g.home, g.away]))).filter(t => !undecided(t)).sort((a, b) => a.localeCompare(b, 'en'))
   const subset = games.filter(g => involves(g, team))
   const phases = Array.from(new Set(subset.map(stage)))
@@ -66,11 +76,17 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
   const navigate = (q: ExplorerQuery) => startTransition(() => router.push(exploreHref(q), { scroll: false }))
   const update = (q: ExplorerQuery) => {
     const next = initialSelection(games, q)
-    setSelection(next)
     setExpanded(false)
-    window.history.replaceState(null, '', exploreHref({ competition: id, season: String(year), team: next.team, view: next.view, stage: next.phase, match: next.match }))
+    const href = exploreHref({ competition: id, season: String(year), team: next.team, view: next.view, stage: next.phase, match: next.match })
+    if (next.match === match && next.team === team && next.phase === phase && next.view === view) {
+      // Make an implicit selection shareable without adding a duplicate Back step.
+      window.history.replaceState(null, '', href)
+    } else {
+      window.history.pushState(null, '', href)
+    }
   }
   const selectGame = (g: Game) => {
+    if (expanded) chooser.current?.focus({ preventScroll: true })
     update({ team, view, stage: phase, match: g.id })
     const panel = list.current?.closest('aside')?.nextElementSibling
     if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' })
@@ -79,6 +95,7 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
     const el = list.current
     const row = el?.querySelector<HTMLElement>('[aria-current="true"]')
     if (!el || !row) return
+    if (el.contains(document.activeElement)) row.focus({ preventScroll: true })
     if (row.offsetTop < el.scrollTop || row.offsetTop + row.offsetHeight > el.scrollTop + el.clientHeight) {
       el.scrollTop = row.offsetTop - el.clientHeight / 3
     }
@@ -123,7 +140,7 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
       {withLineups.some(g => g.id === match) && <a href="#match-sheet">Jump to match sheet</a>}
     </div>}
     {pending && <p role="status">Loading season…</p>}
-    {query.match && !games.some(g => g.id === query.match) && <p role="status">This match isn’t in the archive. Showing the edition instead.</p>}
+    {requestedMatch && !games.some(g => g.id === requestedMatch) && <p role="status">This match isn’t in the archive. Showing the edition instead.</p>}
     {team && <TeamJourney key={team} games={games} team={team} game={game} path={data.paths[team]}
       onSelect={selectGame} clear={() => update({ match, view })} mls={mls} />}
     <div className={s.layout}>
@@ -132,7 +149,7 @@ export function SeasonExplorer({ data, query }: { data: ExplorerData; query: Exp
           onClick={() => update({ team, view: key })}>{label} <small>{filterGames(subset, team, '', key).length}</small></button>)}</div>
         <div className={s.mobile}>
           <button disabled={!index} aria-label="Previous in list" onClick={() => selectGame(visible[index - 1])}><ChevronLeft size={18} /></button>
-          <button aria-expanded={expanded} onClick={() => setExpanded(v => !v)}><ListFilter size={16} /> {expanded ? 'Close matches' : 'Choose match'} · {index + 1}/{visible.length}</button>
+          <button ref={chooser} aria-expanded={expanded} onClick={() => setExpanded(v => !v)}><ListFilter size={16} /> {expanded ? 'Close matches' : 'Choose match'} · {index + 1}/{visible.length}</button>
           <button disabled={index === visible.length - 1} aria-label="Next in list" onClick={() => selectGame(visible[index + 1])}><ChevronRight size={18} /></button>
         </div>
         <div className={s.list} ref={list} data-expanded={expanded}>
