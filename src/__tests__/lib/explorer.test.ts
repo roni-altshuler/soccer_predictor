@@ -23,10 +23,15 @@ it('updates only a unique ordered fixture and keeps previously played games out 
   const f = { competition_id: 'eng.1', home: 'Arsenal', away: 'Fulham', date: '2026-12-26' } as LabFixture
   const now = new Date('2026-12-20')
   expect(scheduledFixture(f, [game], now)).toMatchObject({ sourceDate: f.date, date: '2026-12-27', explorerId: '1' })
-  expect(scheduledFixture(f, games, now)).toBe(f)
+  expect(scheduledFixture(f, games, now)).toBeNull()
+  expect(scheduledFixture(f, [], now)).toBeNull()
+  for (const date of [game.date.slice(0, 10), game.date.slice(0, -1), game.date.replace('Z', '-00:00')]) {
+    expect(scheduledFixture(f, [{ ...game, date }], now)).toBeNull()
+  }
+  expect(scheduledFixture(f, [game], new Date(game.date))).toBeNull()
   expect(scheduledFixture(f, [final], now)).toBeNull()
   expect(scheduledFixture(f, [game], new Date('2027-01-01'))).toBeNull()
-  expect(scheduledFixture(f, [{ ...game, away: f.home, home: f.away }], now)).toBe(f)
+  expect(scheduledFixture(f, [{ ...game, away: f.home, home: f.away }], now)).toBeNull()
 })
 
 it('loads a historical edition by event ID, keeping penalty scores separate', async () => {

@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises'
 import path from 'path'
-import { labFromArtifact, validLabFixture, type LabFixture } from '@/lib/forecastLab'
-import { type Game } from '@/lib/explorer'
+import { forecastTime, labFromArtifact, validLabFixture, type LabFixture } from '@/lib/forecastLab'
+import { undecided, type Game } from '@/lib/explorer'
 import { normTeam } from '@/lib/normTeam'
 import crestData from '@/data/teamCrests.json'
 import { competitionGames } from './explorer'
@@ -24,12 +24,15 @@ export function scheduledFixture(f: LabFixture, games: Game[], now: Date): LabFi
   }
   const home = matcher(f.home), away = matcher(f.away)
   const pairing = games.filter(g => home(g.home, g.badges?.[0]) && away(g.away, g.badges?.[1]))
-  if (pairing.length !== 1) return f
+  if (pairing.length !== 1) return null
   const g = pairing[0]
-  if (g.score || Date.parse(g.date) <= now.getTime()) return null
-  const date = g.date.slice(0, 10)
+  if (g.score !== null || !g.id || undecided(g.home) || undecided(g.away)) return null
+  const instant = forecastTime(g.date)
+  if (!(instant > now.getTime())) return null
+  const kickoffAt = new Date(instant).toISOString()
+  const date = kickoffAt.slice(0, 10)
   if (Math.abs(Date.parse(f.date) - Date.parse(date)) > 7 * 86400000) return null
-  return { ...f, date, kickoff: g.date.slice(11, 16), sourceDate: f.date, explorerId: g.id }
+  return { ...f, date, kickoffAt, kickoff: kickoffAt.slice(11, 16), sourceDate: f.date, explorerId: g.id }
 }
 
 export async function readForecastLab(requested?: string) {
