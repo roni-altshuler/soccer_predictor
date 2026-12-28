@@ -18320,15 +18320,15 @@
       "nn_home_win": null,
       "nn_draw": null,
       "nn_away_win": null,
-      "actual_home_goals": null,
-      "actual_away_goals": null,
-      "actual_winner": null,
-      "winner_correct": null,
-      "scoreline_correct": null,
+      "actual_home_goals": 1,
+      "actual_away_goals": 1,
+      "actual_winner": "draw",
+      "winner_correct": false,
+      "scoreline_correct": true,
       "scoreline_in_top5": null,
-      "goals_diff": null,
+      "goals_diff": 1,
       "prediction_timestamp": "2026-12-20T00:29:26.863137",
-      "outcome_timestamp": null
+      "outcome_timestamp": "2026-12-28T01:57:30.003283+00:00"
     },
     {
       "match_id": "401879190",
