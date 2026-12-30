@@ -1,0 +1,76 @@
+name: Publish Pitchverse historical archive
+
+# Static DFL excerpt only. The Pages source must already be GitHub Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed main commit SHA for this release
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: pitchverse-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'roni-altshuler/soccer_predictor' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require the reviewed revision
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: test "$REVIEWED_SHA" = "$GITHUB_SHA"
+      - name: Read only the archive build and pinned sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE
+            /docs/DFL_MATCH_SHEETS.md
+            /public/brand/pitchverse-emblem.png
+            /src/data/dfl-match-sheets.v1.json
+            /src/data/dfl-match-sheets.v1.LICENSE.md
+            /scripts/pages_archive/
+      - name: Build and verify every path and byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          python3 -I scripts/pages_archive/build.py . "$RUNNER_TEMP/pitchverse-archive"
+          manifest="$GITHUB_WORKSPACE/scripts/pages_archive/SHA256SUMS"
+          cd "$RUNNER_TEMP/pitchverse-archive"
+          test -z "$(find . ! -type f ! -path . -print -quit)"
+          find . -type f -printf '%P\n' | sort > "$RUNNER_TEMP/paths"
+          cut -c 67- "$manifest" | diff -u - "$RUNNER_TEMP/paths"
+          sha256sum --strict --check "$manifest"
+      - name: Upload only the verified site, including .nojekyll
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/pitchverse-archive
+          include-hidden-files: true
+          retention-days: 1
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - name: Deploy the verified archive
+        id: release
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
