@@ -1042,10 +1042,10 @@
   },
   {
    "competition_id": "eng.1",
-   "coverage": 0.5738,
-   "covered": 4728,
+   "coverage": 0.5739,
+   "covered": 4731,
    "gender": "M",
-   "matches": 8240,
+   "matches": 8243,
    "name": "Premier League",
    "seasons": [
     {
@@ -1257,17 +1257,17 @@
     },
     {
      "coverage": 1.0,
-     "covered": 170,
-     "matches": 170,
+     "covered": 173,
+     "matches": 173,
      "season": 2026,
      "uncovered": 0,
-     "verified_empty": 11,
-     "with_events": 159
+     "verified_empty": 12,
+     "with_events": 161
     }
    ],
    "uncovered": 3512,
-   "verified_empty": 306,
-   "with_events": 4422
+   "verified_empty": 307,
+   "with_events": 4424
   },
   {
    "competition_id": "eng.1.w",
@@ -4286,14 +4286,14 @@
    "with_events": 792
   }
  ],
- "generated_at": "2026-12-29T16:44:08+00:00",
+ "generated_at": "2026-12-30T16:26:55+00:00",
  "schema": 1,
  "totals": {
-  "coverage": 0.4447,
-  "covered": 37004,
-  "matches": 83202,
+  "coverage": 0.4448,
+  "covered": 37007,
+  "matches": 83205,
   "uncovered": 46198,
-  "verified_empty": 2336,
-  "with_events": 34668
+  "verified_empty": 2337,
+  "with_events": 34670
  }
 }
