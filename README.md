@@ -1,61 +1,53 @@
 <div align="center">
 
-<img src="public/brand/pitchverse-emblem.png" width="96" height="96" alt="Pitchverse soccer ball with three connected forecast markers" />
+<img src="public/brand/pitchverse-emblem.png" width="96" height="96" alt="Pitchverse soccer ball with three connected markers" />
 
 # Pitchverse
 
-**Check a match forecast and see how a win, draw or loss could change the league table.**
+**Explore seven match sheets from Germany’s 2022/23 Bundesliga and 2. Bundesliga.**
 
-[Matchday](https://pitchverse.vercel.app/) · [Forecast Lab](https://pitchverse.vercel.app/lab) · [Accuracy](https://pitchverse.vercel.app/accuracy) · [Handbook](docs/handbook/README.md)
+[**Open the match archive**](https://roni-altshuler.github.io/soccer_predictor/) · [Köln–Bayern shot map](https://roni-altshuler.github.io/soccer_predictor/j03wmx.html#shots) · [Sources and coverage](https://roni-altshuler.github.io/soccer_predictor/sources.html)
 
 </div>
 
-**[Köln 1–2 Bayern Munich · 27 May 2023](https://pitchverse.vercel.app/explore?competition=ger.1&season=2022&match=2023-05-27-122-32)**
+The public site on GitHub Pages is a historical archive. It has no live scores, upcoming fixtures, forecasts or accuracy tracker.
 
-Select **Jump to match sheet**, then **Shot map & expected goals**. Turn on **Exclude penalties** to see Köln’s expected goals (xG) drop from 1.33 to 0.56.
+## Köln 1–2 Bayern Munich · 27 May 2023
 
-Seven archived match sheets from Germany’s 2022/23 Bundesliga and 2. Bundesliga cover 207 players. Only Köln–Bayern includes a shot map. It shows 21 shots with approximate locations and DFL xG. The separate season archive counts 20 attempts. The sample excludes live rosters, player tracking and footage.
+Jamal Musiala came off the bench to score the [89th-minute winner](https://roni-altshuler.github.io/soccer_predictor/j03wmx.html#goals). Find him under **Bench** in [Bayern’s lineup](https://roni-altshuler.github.io/soccer_predictor/j03wmx.html#lineups).
 
-Adapted from Deutsche Fußball Liga (DFL) data · [Bassek et al. (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11787359/) · [Source files and changes](docs/DFL_MATCH_SHEETS.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Open **All 21 shots in order** below the shot map to see each attempt and its expected goals (xG). The map lists Köln’s total both with the penalty (1.33 xG) and without it (0.56 xG).
 
-> **Public forecast record · 25 December 2026 snapshot**
->
-> **Zero settled forecasts qualified for a verified hit rate.** The [released ledger](https://github.com/roni-altshuler/soccer_predictor/blob/92c52880420ae14772c0df53d9fd37cd30573c73/backend/data/evaluation/track_record.json) contains 5,041 unverified entries and 93 games without a matched forecast.
+This is the only match in the sample with a shot map, xG and substitutions. Deutsche Fußball Liga (DFL) recorded 9 shots for Köln and 12 for Bayern. Another archive differs on Bayern’s count, so the map uses only DFL events. Shot positions are approximate. There is no player tracking or footage.
 
-## Try a match
+Across all seven matches, the sheets cover **207 players**, starting lineups, benches, formations, coaches and venues. Five matches feature Fortuna Düsseldorf. A bench selection alone does not prove that a player appeared. These post-match records cannot establish when a lineup became public.
 
-Open [`/lab`](https://pitchverse.vercel.app/lab), choose a fixture and select a home win, draw or away win. The points scenario changes while the saved probabilities stay fixed. Check the model date before interpreting them.
+Adapted from DFL data · [Manuel Bassek, Robert Rein, Hendrik Weber and Daniel Memmert (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11787359/) · [Attribution and changes](https://roni-altshuler.github.io/soccer_predictor/sources.html#credit) · [Source files and methodology](docs/DFL_MATCH_SHEETS.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-- **Matchday and Explorer** show fixtures, results and saved forecasts where available. Competition, season and event coverage vary.
-- **League coverage** includes the Premier League, La Liga, Bundesliga, Serie A, Ligue 1 and MLS. The scheduled Matchday forecast job covers those five European leagues.
-- **Tournament brackets** show chances of advancing separately from match outcomes. The saved Champions League, Europa League and Conference League brackets run through 2025–26. Reconstructed brackets can use later-round information.
+## Forecasting research and local development
 
-## How to read the numbers
+The repository also contains a Next.js application, a Python service and historical experiments. The [handbook](docs/handbook/README.md) describes that application. Its routes, including `/lab` and `/accuracy`, are unavailable on GitHub Pages.
 
-The season model uses team ratings, form and logistic regression to estimate home, draw and away probabilities. A Dixon–Coles score model provides scorelines. Monte Carlo simulations produce distributions of finishing positions. Matchday and Explorer use separate forecast histories. [Model details](docs/handbook/concepts/models.md)
+### Methods and evidence
+
+The season model uses team ratings, form and logistic regression to estimate home win, draw and away win probabilities. A Dixon–Coles model provides scorelines. Monte Carlo simulations estimate finishing positions. Matchday and Explorer use separate forecast histories. Reconstructed tournament brackets can incorporate later rounds. [Model details](docs/handbook/concepts/models.md)
 
 **Historical benchmark.** On [5,237 domestic matches with prices](backend/data/diagnostics/baseline_ladder.json), a Dixon–Coles model refitted monthly using earlier matches scored 0.5890 on the summed three-outcome Brier score. The market reference scored 0.5749. Lower is better. This comparison measures historical performance on that sample only.
 
-**Verified accuracy.** Each counted game needs a matching forecast saved before verified kickoff and evidence for the result after 90 minutes plus stoppage time. Extra time and shootouts are excluded. A generation time alone cannot prove when a forecast was public. Legacy results and retrospective tests stay separate. [Eligibility rules](docs/handbook/concepts/published-track-record.md) · [Evaluation](docs/handbook/concepts/evaluation.md) · [Scoring](docs/handbook/concepts/scoring.md)
+**Forecast record.** The [25 December 2026 review](docs/handbook/concepts/published-track-record.md) found zero eligible settled forecasts, so no verified hit rate was available. Scoring requires a matched pre-kickoff forecast and evidence for the result after 90 minutes plus stoppage time. Extra time and shootouts are excluded. A generation timestamp alone cannot prove public availability. [Evaluation](docs/handbook/concepts/evaluation.md) · [Scoring](docs/handbook/concepts/scoring.md)
 
-## Data and limitations
+**Data limits.** Saved fixtures and model outputs may be stale or incomplete. Check source verification dates separately from file generation times. The DFL license covers the historical excerpt only. ESPN, FBref, football-data.co.uk and OpenFootball inputs have separate conditions. [Coverage and gaps](docs/handbook/concepts/data.md) · [Source rights](docs/SOURCE_RIGHTS.md) · [Saved artifacts](docs/handbook/reference/artifacts.md)
 
-ESPN supplies fixtures, scores and match details. FBref provides schedule and historical inputs. Historical results and prices also come from football-data.co.uk. OpenFootball supplies historical results for rebuilds. Availability and permitted uses vary by source.
+### Run locally
 
-The [schedule check in the public release](https://github.com/roni-altshuler/soccer_predictor/blob/92c52880420ae14772c0df53d9fd37cd30573c73/backend/data/predictions/season_refresh_status.json) stopped after an HTTP 403. It lists 11 August 2026 as the last verified date for all six leagues. [Schedule updates in this repository](backend/data/predictions/season_refresh_status.json) can be newer than the website. Check the forecast date before using a fixture.
-
-[Coverage and gaps](docs/handbook/concepts/data.md) · [Source rights](docs/SOURCE_RIGHTS.md) · [Saved artifacts](docs/handbook/reference/artifacts.md)
-
-## Run locally
-
-Use Node.js 20 and npm for the frontend. To inspect saved forecasts without starting the Python service, run the following from the repository root.
+Use Node.js 20 and npm for the frontend. To inspect saved scenarios without starting the Python service, run the following from the repository root.
 
 ```bash
 npm ci
 npx next dev
 ```
 
-Open [localhost:3000/lab](http://localhost:3000/lab). The local warehouse and trained model files are excluded from Git. Live integrations can be unavailable.
+Open `http://localhost:3000/lab`. Choose a fixture and a home win, draw or away win to see how the points change while the saved probabilities stay fixed. The local warehouse and trained model files are excluded from Git. Live integrations can be unavailable.
 
 For the full development stack, stop the frontend first. On macOS or Linux, use Python 3.12 and the installed frontend dependencies.
 
@@ -65,7 +57,7 @@ python3.12 -m venv .venv
 npm run dev
 ```
 
-## Check a change
+### Check a change
 
 ```bash
 npm run lint
@@ -79,6 +71,6 @@ Backend tests require the Python environment. Integration checks can skip when o
 
 ## License and contributions
 
-The [MIT license](LICENSE) covers the source code. Trained model artifacts are excluded. Third-party data and marks remain subject to their own terms. Use these forecasts for study and visualization only. Do not use them for betting or financial decisions.
+The [MIT license](LICENSE) covers the source code. Trained model artifacts are excluded. Third-party data and marks remain subject to their own terms. Use the forecasting tools for study and visualization only. Do not use them for betting or financial decisions.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
