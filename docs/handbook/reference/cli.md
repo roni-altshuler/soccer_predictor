@@ -110,17 +110,20 @@ missing historical picks or fill an empty record with a backtest.
 
 | workflow | cadence | what it does |
 |---|---|---|
-| `season_forecast.yml` | daily 07:30 UTC | pulls results, rebuilds canonical, retrains, re-simulates, publishes |
+| `season_forecast.yml` | daily 07:30 UTC | checks results and schedules before rebuilding the forecast |
 | `prediction_pipeline.yml` | 3×/day | fetches outcomes and saves eligible Matchday picks |
 | `event_backfill.yml` | daily | bounded six-league current-season ingest with cached receipts; folds identities, dedupes, then backfills timelines |
 | `train_unified.yml` | weekly | refreshes recent data or rebuilds the warehouse, then retrains |
-| `capture_odds.yml` | every three hours | price snapshots |
+| `capture_odds.yml` | on hold | scheduled and manual capture and publication blocked pending rights review |
 | `explorer.yml` | daily | rebuilds the separate season archive and its historical test |
 
 Scheduled times are triggers. Check actual runs and timestamps for freshness.
-The season workflow can retain a degraded schedule, publish a forecast and
-then report failure. An unsuccessful evaluation step can leave the prior
-record in place. No scheduled job above refreshes the tournament bracket file.
+The season workflow requires a verified schedule for all six leagues from
+the same run. A rejected check stops generation and publication. Read the
+Actions summary for the failed attempt. The saved forecast and its schedule
+dates still describe the earlier batch. A generation time cannot establish
+when results or fixtures were last verified. Conference and evaluation
+failures also block publication. No job above refreshes the tournament bracket file.
 
 `event_backfill.yml` folds identities **before** deduping — a duplicate is only
 visible once both rows point at the same club — and both run before the artifact

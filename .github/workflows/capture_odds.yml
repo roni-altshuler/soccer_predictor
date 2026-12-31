@@ -1,4 +1,4 @@
-name: Capture Odds Snapshots
+name: Capture Odds Snapshots (rights hold)
 
 # The one dataset this project has never had.
 #
@@ -33,8 +33,7 @@ on:
         required: false
         default: '14'
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: capture-odds
@@ -42,6 +41,10 @@ concurrency:
 
 jobs:
   capture:
+    # ESPN and bookmaker capture and redistribution rights are unresolved.
+    # Hold both cron and dispatch before runner allocation, HTTP or Git writes.
+    # Reopening requires source review and a separate permissions review.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
 
@@ -64,9 +67,11 @@ jobs:
       # this job deliberately does not touch warehouse.sqlite. Snapshots are
       # loaded into the warehouse by the build, not by the scraper.
       - name: Capture current and opening prices
+        env:
+          DAYS_AHEAD: ${{ inputs.days_ahead || '14' }}
         run: |
           python -m backend.scripts.capture_odds_snapshots \
-            --days-ahead ${{ github.event.inputs.days_ahead || '14' }} \
+            --days-ahead "$DAYS_AHEAD" \
             --no-warehouse
 
       - name: Commit the snapshot

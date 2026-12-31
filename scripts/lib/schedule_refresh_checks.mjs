@@ -9,7 +9,7 @@ const scope = ['eng.1', 'esp.1', 'ger.1', 'ita.1', 'fra.1', 'usa.1']
 const checked = { schema_version: 1, state: 'checked', attempted_at: stamp, requests: 6, request_limit: 6,
   leagues: scope.map((id) => ({ competition_id: id, season: id === 'usa.1' ? '2026' : '2026-2027', last_verified_at: stamp })) }
 
-/** Synthetic availability/check outcomes only. Real production writer, status
+/** Synthetic availability/check outcomes only. Diagnostic writer, production status
  * API and browser; committed forecast dates, clubs and numbers stay untouched.
  */
 export async function checkScheduleRefresh({ browser, base, out, before = false }) {
@@ -62,9 +62,12 @@ export async function checkScheduleRefresh({ browser, base, out, before = false 
             leagues: checked.leagues.map((r) => ({ ...r, last_verified_at: '2026-09-01T10:00:00+00:00' })) }
           const input = `${out}/schedule-synthetic-${state}.json`
           await writeFile(input, JSON.stringify(payload))
+          const diagnostic = `${out}/schedule-diagnostic-${state}.json`
           const result = spawnSync('python3', ['-m', 'backend.scripts.record_schedule_refresh', '--report', input,
-            '--outcome', state === 'checked' ? 'success' : 'failure'], { encoding: 'utf8' })
+            '--output', diagnostic, '--outcome', state === 'checked' ? 'success' : 'failure'], { encoding: 'utf8' })
           assert.equal(result.status, 0, result.stderr)
+          // Install the synthetic diagnostic only in this disposable browser fixture.
+          await writeFile(artifactPath, await readFile(diagnostic))
           const served = await (await fetch(`${base}/api/v1/season/refresh-status`)).json()
           assert.equal(served.state, state)
           assert.equal(served.attempted_at, stamp)
@@ -109,7 +112,7 @@ export async function checkScheduleRefresh({ browser, base, out, before = false 
     else await rm(artifactPath, { force: true })
   }
   for (const hash of hashes) assert.equal(createHash('sha256').update(await readFile(hash.file)).digest('hex'), hash.sha256)
-  const report = { basis: 'Synthetic schedule-check outcomes. Actual production writer/API/browser; unchanged committed forecasts. No provider access or training.', forecastHashes: hashes, states: rows }
+  const report = { basis: 'Synthetic schedule-check outcomes. Diagnostic records in a disposable fixture. Production API and browser with unchanged forecast files. No provider access or training.', forecastHashes: hashes, states: rows }
   await writeFile(`${out}/schedule-refresh-report.json`, JSON.stringify(report, null, 2))
   return report
 }

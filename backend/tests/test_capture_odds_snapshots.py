@@ -199,3 +199,18 @@ def test_main_valid_no_prices_preserves_last_record(monkeypatch, tmp_path, price
     stamp = path.stat().st_mtime_ns
     assert odds.main(["--db", str(db), "--jsonl-dir", str(out), "--leagues", "eng.1", "--delay", "0"]) == 0
     assert path.read_bytes() == b'{"old":true}\n' and path.stat().st_mtime_ns == stamp
+
+
+def test_rights_hold_covers_dispatch_and_schedule_before_checkout_or_provider_access():
+    from pathlib import Path
+    import yaml
+
+    path = Path(__file__).resolve().parents[2] / ".github/workflows/capture_odds.yml"
+    workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+    assert set(workflow["on"]) == {"schedule", "workflow_dispatch"}
+    assert workflow["permissions"] == {}
+    assert set(workflow["jobs"]) == {"capture"}
+    job = workflow["jobs"]["capture"]
+    assert job["if"] == "${{ false }}"
+    assert "permissions" not in job
+    assert all("${{" not in step.get("run", "") for step in job["steps"])

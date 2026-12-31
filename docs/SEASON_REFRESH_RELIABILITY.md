@@ -36,38 +36,52 @@ bytes intact. Other seasons and competitions remain untouched. These checks
 protect known coverage; they cannot prove that the provider lists every fixture.
 Existing corpus, missing-league and forecast publication gates remain required.
 
-## Published status and workflow outcome
+## Publication decision
 
-`record_schedule_refresh` writes `season_refresh_status.json` atomically. Its
-states are `checked` or `degraded`, with attempt time, request count/cap, scope,
-season and last verified schedule dates. A missing/inconsistent report is degraded,
-with unknown request count; prior valid verification dates survive. The status
-is committed with the forecast when the required publication steps succeed.
-Status generation is itself required before forecast generation, snapshot export
-or publication. The recorder exits zero after writing either checked or degraded
-status and emits the recorded state as a step output. A write or output failure
-stops all subsequent publication, retaining the previous forecast and release.
-Staging an existing status filename alone cannot prove this run wrote it.
+The December 31 [incident](https://github.com/roni-altshuler/soccer_predictor/actions/runs/52992062706)
+is the regression case. A denied check previously allowed snapshot uploads
+and a forecast commit before the final failure. The [October probe](reviews/2026-10-10-season-refresh/status-publication-probe.json)
+tested a status write error. A successful write of degraded status still let
+the old workflow proceed.
 
-The optional check can continue so that last-good schedules support the forecast.
-Its outcome is recorded in the step summary, and a final `always()` step fails
-the workflow if either the check or status recording failed, or the recorded state
-is degraded (including an inconsistent success report). A green forecast
-build therefore cannot hide this failure. Other optional refresh steps are outside
-this fix.
+The scheduled and manual paths now use the same required step. Only the
+schedule request step may continue on error so the recorder can report the
+failure. It receives the actual step outcome, a run-and-attempt-specific
+report and the UTC timestamp just before the routine check. It requires all
+six current league editions, a successful six-request check completed after
+the start and no later than the gate, and a start within the existing 12-minute
+step timeout. Each verification time must equal the source check time.
 
-Independent review reproduced a publication blocker at `623bf59e`: injecting a
-recorder replacement failure retained the old checked status, while `git add`
-still succeeded and `continue-on-error` left publication eligible. The
-[before/after probe](reviews/2026-10-10-season-refresh/status-publication-probe.json)
-uses a temporary local repository, the actual recorder CLI and an injected write
-denial. The required recorder now blocks GitHub's default `success()` publication
-steps on that failure, even though staging the old filename would still work.
-Successful checked and degraded records both pass generation; degradation still
-makes the final workflow red. The probe does not execute GitHub jobs, release
-uploads, provider calls or production publication.
+The gate opens the same SQLite file read-only. It checks the current season
+labels, row counts, timestamps and errors against the report, and rejects
+pending fixtures from unchecked editions. The five European schedules must
+include both directions of every pairing among listed clubs. This cannot
+detect a wholly absent club or prove independent official confirmation.
+MLS uses its own format registry. Until a distinct format and season identity
+are supported, a calendar-year 2027 label cannot qualify the six-league batch.
 
-The directory, league page and club comparison show schedule status independently
+On rejection the recorder returns nonzero and writes a diagnostic to the
+Actions step summary. It leaves the prior status and forecast dates intact.
+No new forecast, evaluation, history, snapshot upload or Git publication can
+follow that failed step. The raw check stays in runner temporary storage.
+Only a successful check can atomically replace the runner's schedule status.
+The explicit `--output` mode writes a separate diagnostic outside backend/data.
+
+Current results and previous snapshot restoration remain mandatory. Conference
+refresh, corpus checks, forecast, history and both evaluation outputs must
+succeed. Both triggers require main. Manual simulation counts must be positive
+integers. Immediately before staging, a second read-only check requires the
+same run's saved status, current editions and original report within the
+same 12-minute window. Long runs can therefore be held. All seven tracked
+outputs must be nonempty and changed from HEAD, including appended history.
+These checks detect a stale file left by a skipped writer. They cannot certify
+the accuracy of its contents. A header-only previous export blocks publication.
+Snapshot preservation is checked before uploading a version and replacing the
+rolling alias. Release uploads and Git publication are separate operations.
+A later interruption still requires reconciliation. This gate supplies no
+provider rights, deployment permission or evidence of first public observation.
+
+The local research app shows schedule status on the directory, league page and club comparison independently
 of live standings. A missing or unreadable status stays **unknown**, not fresh.
 Checked labels quote their date rather than asserting freshness now. Degraded
 labels warn about kickoff times and postponements. Unsupported competitions and
@@ -83,8 +97,8 @@ npm run build
 QA_CHROMIUM=/usr/bin/chromium npm run test:schedule
 ```
 
-The browser replay uses synthetic check outcomes only, the real production status
-writer and API, and existing committed forecast numbers. It temporarily writes
+The browser replay uses synthetic check outcomes only, the diagnostic writer and
+production API, and existing committed forecast numbers. It temporarily writes
 only the status artifact, restores it in `finally`, and verifies forecast hashes
 remain unchanged. Provider routes are blocked. Screenshots cover unknown,
 degraded, checked and unreadable states at 390/768/1440px in Light/Dark; only the
@@ -94,7 +108,7 @@ A successful synthetic check is not a live provider check.
 
 No model, training loop, calibration, promotion gate or serving probabilities
 change. Scheduled recovery and forecasting improvement require later evidence;
-this PR does not dispatch production jobs or claim either result.
+the local tests do not dispatch production jobs or establish recovery.
 
 ## Review evidence (October 10)
 
