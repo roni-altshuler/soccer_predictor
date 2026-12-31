@@ -36,6 +36,8 @@ def verify_preserved(previous: Path, candidate: Path) -> None:
     def key(row):
         return row.fixture_uid, row.generated_at, row.model_version
     old = parse(previous)
+    if not old:
+        raise ValueError("Previous published history has no rows")
     new = {key(row): row for row in parse(candidate)}
     for row in old:
         if new.get(key(row)) != row:

@@ -37,6 +37,8 @@ permissions:
 
 jobs:
   forecast:
+    # A manual run on another ref must never replace the shared snapshot alias.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -118,38 +120,26 @@ jobs:
         id: schedule
         # Six stored current-season URLs, ordinary HTTP, no ScraperFC/browser.
         # No redirects or rejection retries; the six-second minimum remains.
-        # An incomplete check retains the downloaded DB byte-for-byte. Continue
-        # only so the forecast can publish with explicit degraded status; the
-        # final step still marks the workflow failed.
+        # Continue only to report the actual outcome to the mandatory gate.
         continue-on-error: true
         timeout-minutes: 12
         run: |
+          echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%S.%6NZ)" >> "$GITHUB_OUTPUT"
           python -m backend.scripts.ingest_fbref_schedules \
-            --routine --report /tmp/schedule-refresh.json
+            --routine --report "$RUNNER_TEMP/schedule-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
 
-      - name: Record schedule refresh status
+      - name: Require current verified schedules before forecasting
         id: schedule_status
-        # Required generation gate: checked OR degraded is publishable, but a
-        # write failure must not let an older tracked status certify this run.
+        # A rejected check writes a diagnostic to the job summary only.
+        # Default success() on every subsequent step prevents publication.
         run: |
           python -m backend.scripts.record_schedule_refresh \
-            --report /tmp/schedule-refresh.json --outcome '${{ steps.schedule.outcome }}'
+            --report "$RUNNER_TEMP/schedule-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json" \
+            --started-at '${{ steps.schedule.outputs.started_at }}' \
+            --outcome '${{ steps.schedule.outcome }}'
 
       - name: Refresh MLS conference membership
-        # `conferences.json` decides which conference every MLS club sits in
-        # AND where the playoff cut line falls. `forecast_season` refuses to
-        # publish a grouped table when a club in the fixture list is in no
-        # conference — the safe failure — so a file frozen at the day it was
-        # first built would cost MLS its table the season a club is added or
-        # moved, and nothing would say why.
-        #
-        # `continue-on-error` for the same reason as the schedule refresh: a
-        # stale membership still produces a correct table (clubs do not change
-        # conference mid-season), so an ESPN hiccup must not take down the
-        # forecast. `build_conferences` raises BEFORE writing when ESPN returns
-        # fewer than two groups, so a bad response leaves the committed file
-        # intact rather than flattening the league into one conference.
-        continue-on-error: true
+        # A failed lookup must not reuse a previous map under a new build time.
         run: python -m backend.scripts.build_conferences
 
       - name: Rebuild canonical layer
@@ -164,9 +154,11 @@ jobs:
         run: python -m backend.scripts.verify_corpus
 
       - name: Generate season forecast
+        env:
+          SIMS: ${{ inputs.sims || '20000' }}
         run: |
-          python -m backend.scripts.forecast_season \
-            --sims ${{ github.event.inputs.sims || '20000' }}
+          [[ "$SIMS" =~ ^[1-9][0-9]*$ ]] || { echo '::error::Expected a positive iteration count'; exit 1; }
+          python -m backend.scripts.forecast_season --sims "$SIMS"
 
       # Immediately after the forecast and BEFORE anything can overwrite it:
       # `season_projections.json` is regenerated in place, so the value this run
@@ -182,8 +174,34 @@ jobs:
       - name: Score the live published forecasts
         # Reads the final pre-kickoff snapshot for every fixture that now has a
         # result. Never fabricates a row for a fixture that has not happened.
-        continue-on-error: true
+        # Both evaluation files belong to the publication batch.
         run: python -m backend.scripts.evaluate_live
+
+      - name: Recheck schedule status before either publication
+        run: |
+          python -m backend.scripts.record_schedule_refresh --verify-only \
+            --report "$RUNNER_TEMP/schedule-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json" \
+            --started-at '${{ steps.schedule.outputs.started_at }}' \
+            --outcome '${{ steps.schedule.outcome }}'
+
+      - name: Stage the complete forecast before release uploads
+        run: |
+          set -- backend/data/predictions/season_fixtures.json \
+                 backend/data/predictions/season_projections.json \
+                 backend/data/predictions/projection_history.jsonl \
+                 backend/data/predictions/season_refresh_status.json \
+                 backend/data/conferences.json \
+                 backend/data/evaluation/live.json \
+                 backend/data/evaluation/track_record.json
+          git diff --cached --quiet
+          for file in "$@"; do
+            test -s "$file" || { echo "::error::Missing forecast output $file"; exit 1; }
+            # Each writer stamps its output or appends new history. An old file can be nonempty.
+            test "$(git diff --name-only HEAD -- "$file")" = "$file" || {
+              echo "::error::No new output for $file"; exit 1;
+            }
+          done
+          git add -- "$@"
 
       - name: Publish snapshot table
         # `prediction_snapshots` lives in the gitignored warehouse, so the
@@ -204,13 +222,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add backend/data/predictions/season_fixtures.json \
-                  backend/data/predictions/season_projections.json \
-                  backend/data/predictions/projection_history.jsonl \
-                  backend/data/conferences.json \
-                  backend/data/evaluation/ || true
-          # The new refresh record is required for truthful publication.
-          git add backend/data/predictions/season_refresh_status.json
           # conferences.json stamps generated_at on every build, so ignore that
           # line — otherwise this job commits a one-line timestamp change daily.
           if git diff --cached --quiet -I'"generated_at":'; then
@@ -220,9 +231,3 @@ jobs:
             git pull --rebase --autostash origin main
             git push
           fi
-
-      - name: Report degraded schedule refresh
-        if: always() && (steps.schedule.outcome == 'failure' || steps.schedule_status.outcome == 'failure' || steps.schedule_status.outputs.state == 'degraded')
-        run: |
-          echo '::error::Schedule refresh degraded or status recording failed. Publication requires a current status; see the refresh status and step summary.'
-          exit 1

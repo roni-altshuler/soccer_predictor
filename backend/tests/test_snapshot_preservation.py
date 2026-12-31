@@ -40,3 +40,14 @@ def test_invalid_header_is_not_an_empty_valid_history(tmp_path):
         f.write('invalid,header\n')
     with pytest.raises(ValueError, match='missing'):
         parse(path)
+
+
+def test_header_only_previous_export_cannot_authorize_publication(tmp_path):
+    previous, out = tmp_path / 'previous.gz', tmp_path / 'out.gz'
+    empty = tmp_path / 'empty.sqlite'
+    assert main(['--database', str(empty), '--output', str(previous)]) == 0
+    out.write_bytes(b'last good archive')
+    with pytest.raises(ValueError, match='no rows'):
+        main(['--database', str(empty), '--output', str(out), '--previous-input', str(previous)])
+    assert out.read_bytes() == b'last good archive'
+    assert not (tmp_path / 'out.gz.pending.gz').exists()

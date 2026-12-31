@@ -1,4 +1,13 @@
-# Odds capture failure contract
+# Odds capture rights hold
+
+The scheduled and manual jobs are skipped before checkout, provider access
+or publication. Existing JSONL files remain unchanged. Reopening requires
+a separate review of access, storage and redistribution rights for ESPN
+and the quoted bookmakers. See the [source-rights register](SOURCE_RIGHTS.md).
+The workflow hold does not change the standalone CLI or older workflow
+revisions. Use offline fixtures for testing.
+
+## Collector behavior
 
 `python -m backend.scripts.capture_odds_snapshots --no-warehouse` captures
 observed ESPN bookmaker prices. A rejected date range (HTTP 400) is retried
@@ -19,7 +28,7 @@ failed write or commit rolls back that batch, restoring JSONL if needed. The
 workflow's existing concurrency group serializes writers. This is exception
 atomicity, not a distributed transaction: sudden termination between file
 replacement and SQLite commit can leave the optional local database behind the
-durable JSONL record. CI uses `--no-warehouse`, so only JSONL is persistent.
+durable JSONL record. The held workflow specifies `--no-warehouse`.
 
 Offline checks:
 
